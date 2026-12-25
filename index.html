@@ -1,1 +1,2522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="UFU Med" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Ctext x='64' y='80' text-anchor='middle' font-size='54' font-family='Arial,sans-serif' font-weight='bold' fill='white'%3EUFU%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%234f46e5'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-size='64' font-family='Arial,sans-serif' font-weight='bold' fill='white'%3EUFU%3C/text%3E%3C/svg%3E" />
+  <title>UFU Med Analytics — Analisador de Provas 2027/2</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+    }
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .result-pill {
+      transition: all 0.15s ease;
+    }
+    .result-pill[data-selected="true"][data-val="acerto"] {
+      background-color: #ecfdf5;
+      border-color: #10b981;
+      color: #047857;
+    }
+    .result-pill[data-selected="true"][data-val="erro"] {
+      background-color: #fef2f2;
+      border-color: #ef4444;
+      color: #b91c1c;
+    }
+    .result-pill[data-selected="true"][data-val="chute"] {
+      background-color: #fffbeb;
+      border-color: #f59e0b;
+      color: #b45309;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+    button, a, label, input, select, textarea {
+      touch-action: manipulation;
+    }
+    @media (max-width: 767px) {
+      input[type="text"], input[type="number"], select, textarea {
+        font-size: 16px !important;
+      }
+    }
+    .bottom-nav {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .bottom-nav-btn.active {
+      color: #4f46e5;
+    }
+    .bottom-nav-btn.active .bottom-nav-pill {
+      background-color: #eef2ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="stethoscope" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">UFU Med Analytics</h1>
+            <span id="countdownBadge" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Prova: 04/04/2027
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">Edital 52/2026 · 65 questões + Redação (80 pts) · Pesos Medicina</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Exportar</span>
+        </button>
+        <label for="inputImportJson" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Importar</span>
+        </label>
+        <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnResetModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Limpar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 hidden md:flex items-center gap-2 overflow-x-auto">
+      <button type="button" data-tab="dashboard" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>Painel e Prioridades</span>
+      </button>
+      <button type="button" data-tab="exam" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>Fazer Prova (PDF)</span>
+      </button>
+      <button type="button" data-tab="log" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Registrar Respostas</span>
+      </button>
+      <button type="button" data-tab="errors" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+        <i data-lucide="repeat" class="w-4 h-4"></i>
+        <span>Caderno de Erros</span>
+        <span id="badgeDueCount" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">0</span>
+      </button>
+      <button type="button" data-tab="essays" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+        <span>Redação (Peso 3)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 pb-24 md:pb-8 space-y-5">
+
+    <!-- Demo Banner -->
+    <div id="demoBanner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-amber-900">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0"></i>
+        <span><strong>Modo Exemplo ativo:</strong> carregamos 24 questões simuladas da UFU 2026/2 para você testar os gráficos. Quando quiser lançar seus dados reais, limpe o exemplo em um clique.</span>
+      </div>
+      <button id="btnClearDemo" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+        Limpar exemplo e começar do zero
+      </button>
+    </div>
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-5 animate-in">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="card-surface p-4">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Questões Registradas</span>
+            <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div id="kpiTotal" class="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">0</div>
+          <div id="kpiExamsCount" class="mt-1 text-xs text-slate-500">0 provas/simulados</div>
+        </div>
+
+        <div class="card-surface p-4">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Acerto Limpo Geral</span>
+            <i data-lucide="target" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div id="kpiAccuracy" class="mt-2 text-2xl sm:text-3xl font-bold text-emerald-700">0%</div>
+          <div id="kpiChutes" class="mt-1 text-xs text-slate-500">0 acertos no chute</div>
+        </div>
+
+        <div class="card-surface p-4">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Bloco Peso 3 (Bio/Fís/Quím)</span>
+            <i data-lucide="flask-conical" class="w-4 h-4 text-violet-500"></i>
+          </div>
+          <div id="kpiPeso3" class="mt-2 text-2xl sm:text-3xl font-bold text-violet-700">0%</div>
+          <div class="mt-1 text-xs text-slate-500">Maior peso na nota final</div>
+        </div>
+
+        <div class="card-surface p-4">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Fila de Revisão</span>
+            <i data-lucide="clock" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <div id="kpiReviewQueue" class="mt-2 text-2xl sm:text-3xl font-bold text-rose-600">0</div>
+          <div id="kpiMastered" class="mt-1 text-xs text-slate-500">0 dominadas</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card-surface p-4 sm:p-5 lg:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Desempenho por Disciplina (com Peso de Medicina)</h2>
+              <p class="text-xs text-slate-500">Percentual de acerto limpo · Roxo = Peso 3 · Âmbar = Peso 2 · Azul = Peso 1</p>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="subjectChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card-surface p-4 sm:p-5">
+          <div class="mb-3">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Raio-X dos Erros e Chutes</h2>
+            <p class="text-xs text-slate-500">O que está tirando seus pontos hoje</p>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="causeChart"></canvas>
+          </div>
+          <div id="causeInsight" class="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+            Registre erros para ver o diagnóstico principal.
+          </div>
+        </div>
+      </div>
+
+      <!-- Strengths vs Weaknesses -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card-surface p-4 sm:p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Pontos Fracos Prioritários</h2>
+              <p class="text-xs text-slate-500">Onde estudar agora gera maior ganho em Medicina</p>
+            </div>
+          </div>
+          <div id="weaknessesList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="card-surface p-4 sm:p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="award" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Pontos Fortes Consolidados</h2>
+              <p class="text-xs text-slate-500">Subtópicos com 75% ou mais de acerto limpo (2+ questões)</p>
+            </div>
+          </div>
+          <div id="strengthsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Weighted Priority Table -->
+      <div class="card-surface overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Ranking de Prioridades por Subtópico</h2>
+            <p class="text-xs text-slate-500">Fórmula: Peso Medicina × Fragilidade (erros + 0,5×chutes) × Frequência</p>
+          </div>
+          <select id="prioritySubjectFilter" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">Todas as disciplinas</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-4 font-semibold">Subtópico / Disciplina</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Peso</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Questões</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Acerto Limpo</th>
+                <th class="py-2.5 px-3 font-semibold">Motivo Principal</th>
+                <th class="py-2.5 px-4 font-semibold text-right">Prioridade</th>
+              </tr>
+            </thead>
+            <tbody id="priorityTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: LOG ANSWERS -->
+    <section id="view-log" class="hidden space-y-5 animate-in">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <!-- Form Card -->
+        <div class="card-surface p-4 sm:p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Lançar Questão</h2>
+              <p class="text-xs text-slate-500">Resolva no PDF oficial e registre apenas os metadados</p>
+            </div>
+            <span id="subjectWeightPill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-violet-100 text-violet-800">Peso 3 · 5q</span>
+          </div>
+
+          <form id="questionForm" class="space-y-3.5">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="col-span-2">
+                <label for="fExamName" class="block text-xs font-semibold text-slate-700 mb-1">Prova / Simulado</label>
+                <input id="fExamName" type="text" required value="UFU 2026/2" placeholder="Ex.: UFU 2026/2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="fQuestionNum" class="block text-xs font-semibold text-slate-700 mb-1">Nº Questão</label>
+                <input id="fQuestionNum" type="number" min="1" max="120" required value="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="fSubject" class="block text-xs font-semibold text-slate-700 mb-1">Disciplina</label>
+              <select id="fSubject" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+
+            <div>
+              <label for="fSubtopic" class="block text-xs font-semibold text-slate-700 mb-1">Subtópico (tag)</label>
+              <input id="fSubtopic" type="text" required list="subtopicSuggestions" placeholder="Ex.: Genética, Eletrodinâmica, Estequiometria..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <datalist id="subtopicSuggestions"></datalist>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 mb-1.5">Resultado</span>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-val="acerto" data-selected="true" class="result-pill py-2 px-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 flex items-center justify-center gap-1">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i> Acerto
+                </button>
+                <button type="button" data-val="erro" data-selected="false" class="result-pill py-2 px-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 flex items-center justify-center gap-1">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i> Erro
+                </button>
+                <button type="button" data-val="chute" data-selected="false" class="result-pill py-2 px-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 flex items-center justify-center gap-1">
+                  <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Chute certo
+                </button>
+              </div>
+            </div>
+
+            <div id="errorCauseContainer" class="hidden">
+              <label for="fErrorCause" class="block text-xs font-semibold text-slate-700 mb-1">Motivo do erro / dúvida</label>
+              <select id="fErrorCause" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="conteudo">Falta de conteúdo / base teórica</option>
+                <option value="interpretacao">Interpretação do enunciado</option>
+                <option value="distracao">Distração / erro de conta</option>
+                <option value="tempo">Falta de tempo / pressa</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="fNote" class="block text-xs font-semibold text-slate-700 mb-1">Anotação rápida (opcional)</label>
+              <input id="fNote" type="text" placeholder="Ex.: Confundi mitose com meiose I; revisar tabela de pKa" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label for="fResolution" class="block text-xs font-semibold text-slate-700 mb-1">Resolução comentada / passo a passo (opcional)</label>
+              <textarea id="fResolution" rows="2" placeholder="Ex.: Passo 1: aplicar P = U²/R. Passo 2: somar correntes dos ramos em paralelo..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div class="pt-1 flex items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                <input id="fAutoIncrement" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Avançar nº da questão automaticamente</span>
+              </label>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Salvar Questão</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Recent Entries Table -->
+        <div class="card-surface overflow-hidden lg:col-span-3 flex flex-col">
+          <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Histórico de Questões</h2>
+              <p id="historySummary" class="text-xs text-slate-500">0 questões registradas</p>
+            </div>
+            <input id="historySearch" type="text" placeholder="Filtrar por prova, matéria ou tag..." class="text-xs rounded-lg border border-slate-300 px-3 py-1.5 w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="overflow-x-auto flex-1 max-h-[540px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th class="py-2.5 px-3 font-semibold">Prova / Q#</th>
+                  <th class="py-2.5 px-3 font-semibold">Disciplina e Tag</th>
+                  <th class="py-2.5 px-3 font-semibold">Resultado</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ERROR NOTEBOOK & SPACED REPETITION -->
+    <section id="view-errors" class="hidden space-y-4 animate-in">
+      <div class="card-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Caderno de Erros & Revisão Espaçada</h2>
+          <p class="text-xs text-slate-500">Erros e chutes entram na fila (+3d → +7d → Dominada após 2 acertos limpos)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="errFilterStatus" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-700">
+            <option value="pending">Pendentes na fila</option>
+            <option value="all">Todos os erros/chutes</option>
+            <option value="mastered">Já dominados</option>
+          </select>
+          <select id="errFilterSubject" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-700">
+            <option value="all">Todas as matérias</option>
+          </select>
+          <select id="errFilterCause" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-700">
+            <option value="all">Todos os motivos</option>
+            <option value="conteudo">Falta de conteúdo</option>
+            <option value="interpretacao">Interpretação</option>
+            <option value="distracao">Distração / Conta</option>
+            <option value="tempo">Falta de tempo</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="errorsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- VIEW 4: ESSAYS (UFU 80 PTS) -->
+    <section id="view-essays" class="hidden space-y-5 animate-in">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <!-- Essay Form -->
+        <div class="card-surface p-4 sm:p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Registrar Redação UFU</h2>
+              <p class="text-xs text-slate-500">Matriz oficial de 80 pontos (Edital 52/2026)</p>
+            </div>
+            <div id="essayLiveTotal" class="px-3 py-1 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-sm font-bold">
+              64 / 80
+            </div>
+          </div>
+
+          <form id="essayForm" class="space-y-3">
+            <div>
+              <label for="eTitle" class="block text-xs font-semibold text-slate-700 mb-1">Tema / Proposta</label>
+              <input id="eTitle" type="text" required placeholder="Ex.: Agenda climática — UFU 2026/2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label for="eGenre" class="block text-xs font-semibold text-slate-700 mb-1">Gênero do Discurso (6 oficiais)</label>
+              <select id="eGenre" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+
+            <div class="space-y-2.5 pt-1 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div>
+                <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                  <span>Proposta temática (0–20)</span>
+                  <span id="valProposta" class="font-bold text-indigo-700">15</span>
+                </div>
+                <input id="sProposta" type="range" min="0" max="20" step="5" value="15" class="w-full accent-indigo-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                  <span>Gênero do discurso (0–20)</span>
+                  <span id="valGenero" class="font-bold text-indigo-700">15</span>
+                </div>
+                <input id="sGenero" type="range" min="0" max="20" step="5" value="15" class="w-full accent-indigo-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                  <span>Coesão e coerência (0–20)</span>
+                  <span id="valCoesao" class="font-bold text-indigo-700">15</span>
+                </div>
+                <input id="sCoesao" type="range" min="0" max="20" step="5" value="15" class="w-full accent-indigo-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                  <span>Convenções de escrita (0–12)</span>
+                  <span id="valEscrita" class="font-bold text-indigo-700">9</span>
+                </div>
+                <input id="sEscrita" type="range" min="0" max="12" step="3" value="9" class="w-full accent-indigo-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                  <span>Leitura e repertório (0–8)</span>
+                  <span id="valLeitura" class="font-bold text-indigo-700">6</span>
+                </div>
+                <input id="sLeitura" type="range" min="0" max="8" step="2" value="6" class="w-full accent-indigo-600" />
+              </div>
+            </div>
+
+            <div>
+              <label for="eNote" class="block text-xs font-semibold text-slate-700 mb-1">O que melhorar na reescrita</label>
+              <input id="eNote" type="text" placeholder="Ex.: Marcar melhor o interlocutor e o fecho da carta" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Salvar Redação</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Genre Coverage + Essay History -->
+        <div class="lg:col-span-3 space-y-4">
+          <div class="card-surface p-4 sm:p-5">
+            <h2 class="text-base font-bold text-slate-900 mb-1">Cobertura dos 6 Gêneros Oficiais</h2>
+            <p class="text-xs text-slate-500 mb-3">Garanta pelo menos 2 textos treinados em cada gênero até abril</p>
+            <div id="genreCoverageGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div class="card-surface p-4 sm:p-5">
+            <h2 class="text-base font-bold text-slate-900 mb-3">Redações Registradas</h2>
+            <div id="essayHistoryList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW 5: EXAM ROOM (PDF VIEWER + INTERACTIVE ANSWER SHEET) -->
+    <section id="view-exam" class="hidden space-y-4 animate-in">
+      <!-- Top Control Bar -->
+      <div class="card-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label for="inputExamPdf" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            <i data-lucide="file-up" class="w-4 h-4"></i>
+            <span>Enviar PDF da Prova</span>
+          </label>
+          <input id="inputExamPdf" type="file" accept=".pdf,application/pdf" class="hidden" />
+
+          <input id="examRoomName" type="text" value="UFU 2026/2" placeholder="Nome da prova" class="text-xs rounded-lg border border-slate-300 px-2.5 py-2 w-36 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+          <select id="examRoomCount" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-slate-700 font-medium">
+            <option value="65" selected>65 questões (UFU 2026+)</option>
+            <option value="88">88 questões (UFU até 2025)</option>
+            <option value="15">15 questões (Mini-bloco)</option>
+            <option value="5">5 questões (Teste rápido)</option>
+          </select>
+
+          <button id="btnLoadSampleExam" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            <i data-lucide="play" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Testar sem PDF</span>
+          </button>
+        </div>
+
+        <!-- Timer -->
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i>
+          <span id="examTimerDisplay" class="font-mono text-sm font-bold text-slate-900">05:30:00</span>
+          <button id="btnTimerToggle" type="button" class="px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition">Iniciar</button>
+          <button id="btnTimerReset" type="button" class="px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-[11px] font-semibold transition">Zerar</button>
+        </div>
+      </div>
+
+      <!-- Mobile/Tablet quick view switcher (hidden on desktop lg+) -->
+      <div class="lg:hidden grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-xl">
+        <button id="btnMobileShowPdf" type="button" class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition">
+          Ver Prova / PDF
+        </button>
+        <button id="btnMobileShowSheet" type="button" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 transition">
+          Cartão-Resposta
+        </button>
+      </div>
+
+      <!-- Split Workspace: PDF Viewer (left) + Answer Sheet (right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: PDF Viewer -->
+        <div id="examPdfCard" class="card-surface lg:col-span-7 overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="book-open" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+              <span id="pdfFileName" class="text-xs font-semibold text-slate-700 truncate">Nenhum PDF carregado</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnPdfPrev" type="button" class="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40" title="Página anterior">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              </button>
+              <span id="pdfPageInfo" class="text-xs font-semibold text-slate-700 px-1.5">0 / 0</span>
+              <button id="btnPdfNext" type="button" class="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 disabled:opacity-40" title="Próxima página">
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+              <span class="mx-1 text-slate-300">|</span>
+              <button id="btnPdfZoomOut" type="button" class="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700" title="Diminuir zoom">
+                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="btnPdfZoomIn" type="button" class="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700" title="Aumentar zoom">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="pdfViewerContainer" class="relative bg-slate-100 min-h-[460px] max-h-[680px] overflow-auto flex items-start justify-center p-4">
+            <div id="pdfEmptyState" class="my-auto text-center max-w-sm space-y-3 py-10">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+                <i data-lucide="file-text" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-sm font-bold text-slate-900">Envie o PDF de uma prova da UFU</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                O PDF é lido localmente no seu navegador (sem servidor). Você visualiza as páginas aqui, marca suas respostas ao lado e depois corrige automaticamente com o gabarito oficial.
+              </p>
+            </div>
+            <canvas id="pdfCanvas" class="hidden shadow-md rounded bg-white max-w-full"></canvas>
+            <div id="sampleExamPreview" class="hidden w-full space-y-3 text-left"></div>
+          </div>
+        </div>
+
+        <!-- Right: Interactive Answer Sheet + Grader -->
+        <div id="examSheetCard" class="card-surface lg:col-span-5 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Cartão-Resposta Interativo</h2>
+              <p id="examProgressText" class="text-[11px] text-slate-500">0 de 65 respondidas · Marque "?" se chutou</p>
+            </div>
+            <button id="btnOpenGrader" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+              Corrigir Prova
+            </button>
+          </div>
+
+          <div id="answerSheetList" class="p-3 space-y-1.5 max-h-[620px] overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- Grading & Review Panel (revealed when clicking Corrigir Prova) -->
+      <div id="graderPanel" class="hidden card-surface p-4 sm:p-5 space-y-4 border-2 border-indigo-200">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Correção Automática com Gabarito Oficial</h2>
+            <p class="text-xs text-slate-500">Envie o PDF do gabarito da UFU ou cole as letras (ex.: <code class="bg-slate-100 px-1 rounded">1-A 2-C 3-D</code> ou <code class="bg-slate-100 px-1 rounded">A C D B...</code>)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="inputKeyPdf" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition">
+              <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+              <span>Ler PDF do Gabarito</span>
+            </label>
+            <input id="inputKeyPdf" type="file" accept=".pdf,application/pdf,.txt,text/plain" class="hidden" />
+            <label for="inputResPdf" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition">
+              <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+              <span>Ler PDF de Resoluções</span>
+            </label>
+            <input id="inputResPdf" type="file" accept=".pdf,application/pdf,.txt,text/plain" class="hidden" />
+            <button id="btnCloseGrader" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="md:col-span-2">
+            <textarea id="gabaritoInput" rows="3" placeholder="Cole aqui o gabarito oficial (ex: 1-A 2-B 3-C 4-D... ou A B C D A...)" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+          <div class="flex flex-col justify-between gap-2">
+            <div id="graderScoreBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-[11px] font-medium text-slate-500">Nota Bruta (1ª Fase)</div>
+              <div id="graderScoreVal" class="text-2xl font-bold text-slate-900 mt-0.5">—</div>
+              <div id="graderScoreDetail" class="text-[11px] text-slate-500">Aguardando gabarito</div>
+            </div>
+            <button id="btnRunGrade" type="button" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+              Aplicar Gabarito e Corrigir
+            </button>
+          </div>
+        </div>
+
+        <!-- Post-grading Review Table for sending to Analytics -->
+        <div id="gradedReviewWrapper" class="hidden space-y-3 pt-2 border-t border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Classifique seus erros e envie para o Painel</h3>
+              <p class="text-xs text-slate-500">As disciplinas seguem o padrão UFU (você pode ajustar matéria, subtópico e motivo do erro antes de importar)</p>
+            </div>
+            <button id="btnImportGradedToAnalytics" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Enviar tudo para o Painel e Caderno de Erros</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto max-h-[380px] overflow-y-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th class="py-2 px-3 font-semibold">Q#</th>
+                  <th class="py-2 px-3 font-semibold">Sua / Gab.</th>
+                  <th class="py-2 px-3 font-semibold">Status</th>
+                  <th class="py-2 px-3 font-semibold">Disciplina</th>
+                  <th class="py-2 px-3 font-semibold">Subtópico (tag)</th>
+                  <th class="py-2 px-3 font-semibold">Motivo do erro</th>
+                  <th class="py-2 px-3 font-semibold">Resolução comentada</th>
+                </tr>
+              </thead>
+              <tbody id="gradedReviewBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 grid grid-cols-5 gap-1">
+    <button type="button" data-tab="dashboard" class="bottom-nav-btn active flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500">
+      <span class="bottom-nav-pill px-3 py-1 rounded-full transition"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
+      <span>Painel</span>
+    </button>
+    <button type="button" data-tab="exam" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500">
+      <span class="bottom-nav-pill px-3 py-1 rounded-full transition"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+      <span>Prova</span>
+    </button>
+    <button type="button" data-tab="log" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500">
+      <span class="bottom-nav-pill px-3 py-1 rounded-full transition"><i data-lucide="plus-circle" class="w-4 h-4"></i></span>
+      <span>Lançar</span>
+    </button>
+    <button type="button" data-tab="errors" class="bottom-nav-btn relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500">
+      <span class="bottom-nav-pill px-3 py-1 rounded-full transition relative">
+        <i data-lucide="repeat" class="w-4 h-4"></i>
+        <span id="badgeDueCountMobile" class="absolute -top-0.5 right-0.5 px-1 min-w-[16px] text-center rounded-full text-[9px] font-bold bg-rose-600 text-white">0</span>
+      </span>
+      <span>Erros</span>
+    </button>
+    <button type="button" data-tab="essays" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-slate-500">
+      <span class="bottom-nav-pill px-3 py-1 rounded-full transition"><i data-lucide="pen-tool" class="w-4 h-4"></i></span>
+      <span>Redação</span>
+    </button>
+  </nav>
+
+  <!-- Resolution Modal -->
+  <div id="resolutionModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="resModalTitle" class="text-base font-bold text-slate-900">Resolução Comentada</h3>
+          <p id="resModalSubtitle" class="text-xs text-slate-500 mt-0.5">Passo a passo para revisar antes de marcar como dominada</p>
+        </div>
+        <button id="btnCloseResModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <textarea id="resModalTextarea" rows="6" placeholder="Escreva ou cole aqui o passo a passo da resolução, fórmulas usadas e o porquê da alternativa correta..." class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnCancelResModal" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          Cancelar
+        </button>
+        <button id="btnSaveResModal" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+          Salvar Resolução
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Limpar todos os dados?</h3>
+          <p class="text-xs text-slate-600 mt-1">Isso apaga todas as questões e redações salvas neste navegador. Se quiser manter uma cópia, exporte o JSON antes.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btnCancelReset" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          Cancelar
+        </button>
+        <button id="btnConfirmReset" type="button" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
+          Sim, limpar tudo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">Salvo!</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ufu_med_analytics_v1';
+
+      const SUBJECTS = [
+        { name: 'Biologia', peso: 3, questoes: 5, suggestions: ['Citologia', 'Genética', 'Fisiologia Humana', 'Ecologia', 'Evolução', 'Botânica', 'Microbiologia'] },
+        { name: 'Física', peso: 3, questoes: 5, suggestions: ['Mecânica', 'Eletrodinâmica', 'Termologia', 'Óptica', 'Ondulatória', 'Hidrostática', 'Eletromagnetismo'] },
+        { name: 'Química', peso: 3, questoes: 5, suggestions: ['Estequiometria', 'Química Orgânica', 'Equilíbrio Químico', 'Eletroquímica', 'Termoquímica', 'Soluções', 'Ligações Químicas'] },
+        { name: 'Matemática', peso: 2, questoes: 10, suggestions: ['Funções', 'Geometria Plana', 'Geometria Espacial', 'Probabilidade', 'Análise Combinatória', 'Trigonometria', 'Estatística', 'Logaritmos'] },
+        { name: 'Língua Portuguesa', peso: 1, questoes: 10, suggestions: ['Interpretação de Texto', 'Sintaxe', 'Coesão e Coerência', 'Semântica', 'Pontuação', 'Variação Linguística', 'Regência e Crase'] },
+        { name: 'Literatura', peso: 1, questoes: 5, suggestions: ['Uma vida em segredo', 'Invenção e memória', 'Coral e outros poemas', 'Auto do frade', 'O amor acaba', 'Modernismo', 'Escolas Literárias'] },
+        { name: 'Língua Estrangeira', peso: 1, questoes: 5, suggestions: ['Compreensão Textual', 'Vocabulário em Contexto', 'Conectivos', 'Tempos Verbais'] },
+        { name: 'Geografia', peso: 1, questoes: 5, suggestions: ['Geopolítica', 'Climatologia', 'Urbanização', 'Agropecuária Brasileira', 'Cartografia', 'Meio Ambiente'] },
+        { name: 'História', peso: 1, questoes: 5, suggestions: ['Brasil Colônia', 'Brasil Império', 'Era Vargas', 'Ditadura Militar', 'Idade Contemporânea', 'Antiguidade Clássica'] },
+        { name: 'Filosofia', peso: 1, questoes: 5, suggestions: ['Filosofia Antiga', 'Teoria do Conhecimento', 'Ética e Política', 'Contratualismo', 'Filosofia Contemporânea', 'Existencialismo'] },
+        { name: 'Sociologia', peso: 1, questoes: 5, suggestions: ['Clássicos (Marx/Weber/Durkheim)', 'Estratificação Social', 'Cultura e Indústria Cultural', 'Cidadania e Movimentos Sociais', 'Trabalho e Globalização'] }
+      ];
+
+      const SUBJECT_MAP = {};
+      SUBJECTS.forEach(s => { SUBJECT_MAP[s.name] = s; });
+
+      const ESSAY_GENRES = [
+        'Carta de solicitação',
+        'Carta de reclamação',
+        'Carta aberta',
+        'Artigo de opinião',
+        'Resenha crítica',
+        'Relato'
+      ];
+
+      const CAUSE_LABELS = {
+        conteudo: 'Falta de conteúdo',
+        interpretacao: 'Interpretação',
+        distracao: 'Distração / Conta',
+        tempo: 'Falta de tempo'
+      };
+
+      const REVIEW_INTERVALS = [3, 7];
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function addDaysISO(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function createDemoData() {
+        const today = todayISO();
+        const demoEntries = [
+          { id: 'd1', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 1, subject: 'Biologia', subtopic: 'Genética', result: 'erro', errorCause: 'conteudo', note: 'Revisar herança ligada ao sexo e heredogramas', resolution: 'Em herança recessiva ligada ao X, homens afetados (XaY) transmitem o alelo Xa para 100% das filhas e 0% dos filhos homens. Sempre verifique se pais normais têm filha afetada para descartar ligação ao X.', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd2', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 2, subject: 'Biologia', subtopic: 'Genética', result: 'erro', errorCause: 'conteudo', note: 'Epistasia recessiva na proporção 9:3:4', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd3', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 3, subject: 'Biologia', subtopic: 'Ecologia', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd4', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 4, subject: 'Biologia', subtopic: 'Ecologia', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd5', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 5, subject: 'Biologia', subtopic: 'Fisiologia Humana', result: 'chute', errorCause: 'conteudo', note: 'Dúvida entre ADH e aldosterona', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd6', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 6, subject: 'Física', subtopic: 'Eletrodinâmica', result: 'erro', errorCause: 'distracao', note: 'Troquei associação em paralelo na conta final', resolution: 'Para dois resistores em paralelo, use Req = (R1 × R2) / (R1 + R2) e nunca esqueça de inverter 1/Req no passo final. Depois aplique U = Req · i.', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd7', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 7, subject: 'Física', subtopic: 'Eletrodinâmica', result: 'erro', errorCause: 'conteudo', note: 'Leis de Kirchhoff com dois geradores', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd8', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 8, subject: 'Física', subtopic: 'Mecânica', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd9', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 9, subject: 'Física', subtopic: 'Mecânica', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd10', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 10, subject: 'Física', subtopic: 'Óptica', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd11', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 11, subject: 'Química', subtopic: 'Equilíbrio Químico', result: 'erro', errorCause: 'conteudo', note: 'Cálculo de pH de solução tampão', resolution: 'Use a equação de Henderson-Hasselbalch: pH = pKa + log([A-]/[HA]). Se as concentrações do ácido fraco e do sal conjugado forem iguais, log(1) = 0 e pH = pKa.', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd12', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 12, subject: 'Química', subtopic: 'Química Orgânica', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd13', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 13, subject: 'Química', subtopic: 'Química Orgânica', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd14', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 14, subject: 'Química', subtopic: 'Estequiometria', result: 'erro', errorCause: 'distracao', note: 'Esqueci de aplicar o rendimento de 80%', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd15', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 15, subject: 'Química', subtopic: 'Termoquímica', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd16', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 16, subject: 'Matemática', subtopic: 'Probabilidade', result: 'erro', errorCause: 'interpretacao', note: 'Não identifiquei probabilidade condicional no texto', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd17', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 17, subject: 'Matemática', subtopic: 'Funções', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd18', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 18, subject: 'Matemática', subtopic: 'Funções', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd19', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 19, subject: 'Matemática', subtopic: 'Geometria Espacial', result: 'chute', errorCause: 'tempo', note: 'Faltou tempo para montar o volume do tronco de cone', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd20', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 20, subject: 'Língua Portuguesa', subtopic: 'Interpretação de Texto', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd21', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 21, subject: 'Língua Portuguesa', subtopic: 'Interpretação de Texto', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true },
+          { id: 'd22', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 22, subject: 'Literatura', subtopic: 'Uma vida em segredo', result: 'erro', errorCause: 'conteudo', note: 'Ainda não li o romance de Autran Dourado', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd23', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 23, subject: 'Filosofia', subtopic: 'Ética e Política', result: 'erro', errorCause: 'interpretacao', note: 'Confundi imperativo categórico com utilitarismo', reviewStage: 0, nextReviewDate: today, mastered: false },
+          { id: 'd24', examName: 'UFU 2026/2 (Exemplo)', date: today, questionNumber: 24, subject: 'História', subtopic: 'Era Vargas', result: 'acerto', errorCause: null, note: '', reviewStage: 2, nextReviewDate: null, mastered: true }
+        ];
+
+        const demoEssays = [
+          {
+            id: 'e1',
+            title: 'Agenda climática ao Ministério do Meio Ambiente (Exemplo)',
+            date: today,
+            genre: 'Carta de solicitação',
+            scores: { proposta: 15, genero: 15, coesao: 15, escrita: 9, leitura: 6 },
+            total: 60,
+            note: 'Deixar o pedido mais explícito logo no primeiro parágrafo'
+          },
+          {
+            id: 'e2',
+            title: 'Uso de IA em diagnósticos médicos (Exemplo)',
+            date: today,
+            genre: 'Artigo de opinião',
+            scores: { proposta: 20, genero: 15, coesao: 15, escrita: 12, leitura: 6 },
+            total: 68,
+            note: 'Reforçar a voz autoral típica do artigo de opinião'
+          }
+        ];
+
+        return {
+          isDemoMode: true,
+          entries: demoEntries,
+          essays: demoEssays
+        };
+      }
+
+      let state = {
+        isDemoMode: false,
+        entries: [],
+        essays: [],
+        activeTab: 'dashboard',
+        selectedResult: 'acerto'
+      };
+
+      let subjectChartInstance = null;
+      let causeChartInstance = null;
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.entries)) {
+              state.isDemoMode = Boolean(parsed.isDemoMode);
+              state.entries = parsed.entries;
+              state.essays = Array.isArray(parsed.essays) ? parsed.essays : [];
+              return;
+            }
+          }
+        } catch (err) {
+          // fallback to demo state
+        }
+        const demo = createDemoData();
+        state.isDemoMode = demo.isDemoMode;
+        state.entries = demo.entries;
+        state.essays = demo.essays;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            isDemoMode: state.isDemoMode,
+            entries: state.entries,
+            essays: state.essays
+          }));
+        } catch (err) {
+          // ignore storage quota errors
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        const txt = document.getElementById('toastText');
+        if (!el || !txt) return;
+        txt.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function updateCountdown() {
+        const badge = document.getElementById('countdownBadge');
+        if (!badge) return;
+        const examDate = new Date('2027-04-04T10:00:00-03:00');
+        const now = new Date();
+        const diffDays = Math.ceil((examDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays > 0) {
+          badge.textContent = `Faltam ${diffDays} dias · 04/04/2027`;
+        } else if (diffDays === 0) {
+          badge.textContent = 'Dia da prova · 04/04/2027';
+        } else {
+          badge.textContent = 'Prova: 04/04/2027';
+        }
+      }
+
+      function computeAnalytics() {
+        const entries = state.entries;
+        const total = entries.length;
+        const acertos = entries.filter(e => e.result === 'acerto').length;
+        const chutes = entries.filter(e => e.result === 'chute').length;
+        const examsSet = new Set(entries.map(e => e.examName.trim()).filter(Boolean));
+
+        const peso3Entries = entries.filter(e => SUBJECT_MAP[e.subject] && SUBJECT_MAP[e.subject].peso === 3);
+        const peso3Acertos = peso3Entries.filter(e => e.result === 'acerto').length;
+        const peso3Pct = peso3Entries.length > 0 ? Math.round((peso3Acertos / peso3Entries.length) * 100) : 0;
+
+        const reviewable = entries.filter(e => e.result === 'erro' || e.result === 'chute');
+        const pendingReviews = reviewable.filter(e => !e.mastered);
+        const masteredReviews = reviewable.filter(e => e.mastered);
+
+        // Subject stats
+        const subjectStats = SUBJECTS.map(s => {
+          const list = entries.filter(e => e.subject === s.name);
+          const ok = list.filter(e => e.result === 'acerto').length;
+          const pct = list.length > 0 ? Math.round((ok / list.length) * 100) : null;
+          return { ...s, total: list.length, ok, pct };
+        });
+
+        // Error causes
+        const causeCounts = { conteudo: 0, interpretacao: 0, distracao: 0, tempo: 0 };
+        reviewable.forEach(e => {
+          if (e.errorCause && Object.prototype.hasOwnProperty.call(causeCounts, e.errorCause)) {
+            causeCounts[e.errorCause] += 1;
+          }
+        });
+
+        // Subtopic aggregation
+        const topicMap = {};
+        entries.forEach(e => {
+          const key = `${e.subject}|||${e.subtopic.trim()}`;
+          if (!topicMap[key]) {
+            const meta = SUBJECT_MAP[e.subject] || { peso: 1, questoes: 5 };
+            topicMap[key] = {
+              subject: e.subject,
+              subtopic: e.subtopic.trim(),
+              peso: meta.peso,
+              total: 0,
+              acertos: 0,
+              erros: 0,
+              chutes: 0,
+              causes: {}
+            };
+          }
+          const t = topicMap[key];
+          t.total += 1;
+          if (e.result === 'acerto') t.acertos += 1;
+          if (e.result === 'erro') t.erros += 1;
+          if (e.result === 'chute') t.chutes += 1;
+          if (e.errorCause) {
+            t.causes[e.errorCause] = (t.causes[e.errorCause] || 0) + 1;
+          }
+        });
+
+        const topics = Object.values(topicMap).map(t => {
+          const acc = t.total > 0 ? t.acertos / t.total : 0;
+          const fragility = t.total > 0 ? (t.erros + 0.5 * t.chutes) / t.total : 0;
+          const priorityScore = Math.round(t.peso * fragility * Math.log2(t.total + 1) * 25);
+          let mainCause = null;
+          let maxC = 0;
+          Object.entries(t.causes).forEach(([c, count]) => {
+            if (count > maxC) {
+              maxC = count;
+              mainCause = c;
+            }
+          });
+          return {
+            ...t,
+            accPct: Math.round(acc * 100),
+            fragility,
+            priorityScore,
+            mainCause
+          };
+        });
+
+        topics.sort((a, b) => b.priorityScore - a.priorityScore || b.peso - a.peso || b.total - a.total);
+
+        const weaknesses = topics.filter(t => t.fragility >= 0.35).slice(0, 5);
+        const strengths = topics
+          .filter(t => t.accPct >= 75 && t.total >= 2)
+          .sort((a, b) => b.peso - a.peso || b.accPct - a.accPct || b.total - a.total)
+          .slice(0, 5);
+
+        return {
+          total,
+          acertos,
+          chutes,
+          accuracyPct: total > 0 ? Math.round((acertos / total) * 100) : 0,
+          examsCount: examsSet.size,
+          peso3Pct,
+          peso3Total: peso3Entries.length,
+          pendingCount: pendingReviews.length,
+          masteredCount: masteredReviews.length,
+          subjectStats,
+          causeCounts,
+          topics,
+          weaknesses,
+          strengths
+        };
+      }
+
+      function renderDashboard() {
+        const stats = computeAnalytics();
+
+        document.getElementById('kpiTotal').textContent = stats.total;
+        document.getElementById('kpiExamsCount').textContent = `${stats.examsCount} ${stats.examsCount === 1 ? 'prova/simulado' : 'provas/simulados'}`;
+        document.getElementById('kpiAccuracy').textContent = `${stats.accuracyPct}%`;
+        document.getElementById('kpiChutes').textContent = `${stats.chutes} ${stats.chutes === 1 ? 'acerto no chute' : 'acertos no chute'}`;
+        document.getElementById('kpiPeso3').textContent = stats.peso3Total > 0 ? `${stats.peso3Pct}%` : '—';
+        document.getElementById('kpiReviewQueue').textContent = stats.pendingCount;
+        document.getElementById('kpiMastered').textContent = `${stats.masteredCount} dominadas`;
+        document.getElementById('badgeDueCount').textContent = stats.pendingCount;
+        const mobBadge = document.getElementById('badgeDueCountMobile'); if (mobBadge) mobBadge.textContent = stats.pendingCount;
+
+        // Subject Bar Chart
+        const activeSubjects = stats.subjectStats.filter(s => s.total > 0);
+        const subjCtx = document.getElementById('subjectChart').getContext('2d');
+        if (subjectChartInstance) subjectChartInstance.destroy();
+
+        const labels = activeSubjects.length > 0 ? activeSubjects.map(s => `${s.name} (P${s.peso})`) : ['Sem dados'];
+        const dataVals = activeSubjects.length > 0 ? activeSubjects.map(s => s.pct) : [0];
+        const barColors = activeSubjects.length > 0
+          ? activeSubjects.map(s => s.peso === 3 ? '#7c3aed' : (s.peso === 2 ? '#d97706' : '#3b82f6'))
+          : ['#cbd5e1'];
+
+        subjectChartInstance = new Chart(subjCtx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Acerto Limpo (%)',
+              data: dataVals,
+              backgroundColor: barColors,
+              borderRadius: 6,
+              maxBarThickness: 28
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                min: 0,
+                max: 100,
+                grid: { color: '#f1f5f9' },
+                ticks: { callback: v => `${v}%`, font: { size: 11 } }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { font: { size: 11, weight: '600' }, color: '#334155' }
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    if (activeSubjects.length === 0) return 'Nenhuma questão registrada';
+                    const s = activeSubjects[ctx.dataIndex];
+                    return ` ${s.pct}% (${s.ok}/${s.total} acertos limpos · Peso ${s.peso})`;
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        // Error Cause Donut Chart
+        const causeCtx = document.getElementById('causeChart').getContext('2d');
+        if (causeChartInstance) causeChartInstance.destroy();
+        const causeKeys = ['conteudo', 'interpretacao', 'distracao', 'tempo'];
+        const causeValues = causeKeys.map(k => stats.causeCounts[k]);
+        const totalCauses = causeValues.reduce((a, b) => a + b, 0);
+
+        causeChartInstance = new Chart(causeCtx, {
+          type: 'doughnut',
+          data: {
+            labels: causeKeys.map(k => CAUSE_LABELS[k]),
+            datasets: [{
+              data: totalCauses > 0 ? causeValues : [1],
+              backgroundColor: totalCauses > 0
+                ? ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6']
+                : ['#e2e8f0'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 10, padding: 10, font: { size: 11 } }
+              }
+            }
+          }
+        });
+
+        const insightEl = document.getElementById('causeInsight');
+        if (totalCauses === 0) {
+          insightEl.textContent = 'Registre erros ou chutes para descobrir se o seu gargalo é base teórica, interpretação, atenção ou tempo.';
+        } else {
+          let topKey = 'conteudo';
+          let topVal = -1;
+          causeKeys.forEach(k => {
+            if (stats.causeCounts[k] > topVal) {
+              topVal = stats.causeCounts[k];
+              topKey = k;
+            }
+          });
+          const pctTop = Math.round((topVal / totalCauses) * 100);
+          const adviceMap = {
+            conteudo: 'Priorize teoria direta e resolução guiada nesses tópicos antes de acelerar volume.',
+            interpretacao: 'Treine grifar o comando da questão e ler as alternativas com mais calma.',
+            distracao: 'Seu ganho mais rápido está em revisar contas e conferir unidades antes de marcar o gabarito.',
+            tempo: 'Aumente blocos cronometrados para simular o ritmo real de 5h30 da UFU.'
+          };
+          insightEl.innerHTML = `<strong>Principal gargalo:</strong> ${CAUSE_LABELS[topKey]} (${pctTop}%). ${adviceMap[topKey]}`;
+        }
+
+        // Weaknesses list
+        const weakEl = document.getElementById('weaknessesList');
+        if (stats.weaknesses.length === 0) {
+          weakEl.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">Nenhum ponto crítico detectado ainda. Continue registrando suas provas!</p>';
+        } else {
+          weakEl.innerHTML = stats.weaknesses.map(t => `
+            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-900">${escapeHtml(t.subtopic)}</span>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded bg-white border border-rose-200 text-rose-700 font-semibold">${escapeHtml(t.subject)} · P${t.peso}</span>
+                </div>
+                <p class="text-[11px] text-slate-600 mt-0.5">${t.acertos}/${t.total} acertos limpos · ${t.mainCause ? CAUSE_LABELS[t.mainCause] : 'Revisar'}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-bold text-rose-700">Score ${t.priorityScore}</div>
+                <div class="text-[11px] text-slate-500">${t.accPct}% acerto</div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Strengths list
+        const strEl = document.getElementById('strengthsList');
+        if (stats.strengths.length === 0) {
+          strEl.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">Registre pelo menos 2 questões em um subtópico com 75%+ de acerto para aparecer aqui.</p>';
+        } else {
+          strEl.innerHTML = stats.strengths.map(t => `
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-900">${escapeHtml(t.subtopic)}</span>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-700 font-semibold">${escapeHtml(t.subject)} · P${t.peso}</span>
+                </div>
+                <p class="text-[11px] text-slate-600 mt-0.5">${t.acertos}/${t.total} acertos limpos — mantenha com revisões espaçadas</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-bold text-emerald-700">${t.accPct}%</div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Priority Table
+        const filterSubj = document.getElementById('prioritySubjectFilter').value;
+        const filteredTopics = filterSubj === 'all'
+          ? stats.topics
+          : stats.topics.filter(t => t.subject === filterSubj);
+
+        const tbody = document.getElementById('priorityTableBody');
+        if (filteredTopics.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">Nenhum subtópico encontrado para esse filtro.</td></tr>';
+        } else {
+          tbody.innerHTML = filteredTopics.map(t => {
+            const pesoBadge = t.peso === 3
+              ? 'bg-violet-100 text-violet-800'
+              : (t.peso === 2 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700');
+            const prioColor = t.priorityScore >= 60
+              ? 'bg-rose-100 text-rose-800'
+              : (t.priorityScore >= 25 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+            return `
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-2.5 px-4">
+                  <div class="font-semibold text-slate-900">${escapeHtml(t.subtopic)}</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(t.subject)}</div>
+                </td>
+                <td class="py-2.5 px-3 text-center">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${pesoBadge}">Peso ${t.peso}</span>
+                </td>
+                <td class="py-2.5 px-3 text-center text-slate-700 font-medium">${t.total}</td>
+                <td class="py-2.5 px-3 text-center font-semibold ${t.accPct >= 75 ? 'text-emerald-700' : (t.accPct < 50 ? 'text-rose-600' : 'text-amber-700')}">
+                  ${t.accPct}%
+                </td>
+                <td class="py-2.5 px-3 text-slate-600 text-xs">
+                  ${t.mainCause ? CAUSE_LABELS[t.mainCause] : '<span class="text-emerald-600">Sem erros</span>'}
+                </td>
+                <td class="py-2.5 px-4 text-right">
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${prioColor}">${t.priorityScore}</span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderHistory() {
+        const query = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+        const list = [...state.entries].reverse().filter(e => {
+          if (!query) return true;
+          return (
+            e.examName.toLowerCase().includes(query) ||
+            e.subject.toLowerCase().includes(query) ||
+            e.subtopic.toLowerCase().includes(query) ||
+            (e.note && e.note.toLowerCase().includes(query))
+          );
+        });
+
+        document.getElementById('historySummary').textContent = `${state.entries.length} ${state.entries.length === 1 ? 'questão registrada' : 'questões registradas'}`;
+
+        const tbody = document.getElementById('historyTableBody');
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-500">Nenhuma questão encontrada. Use o formulário ao lado para começar.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map(e => {
+          const resBadge = e.result === 'acerto'
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Acerto</span>'
+            : (e.result === 'erro'
+              ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">Erro</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Chute</span>');
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3">
+                <div class="font-semibold text-slate-900">${escapeHtml(e.examName)}</div>
+                <div class="text-[11px] text-slate-500">Questão #${escapeHtml(e.questionNumber)}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="font-medium text-slate-800">${escapeHtml(e.subject)} · <span class="text-indigo-700">${escapeHtml(e.subtopic)}</span></div>
+                ${e.note ? `<div class="text-[11px] text-slate-500 truncate max-w-xs">${escapeHtml(e.note)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3">
+                <div>${resBadge}</div>
+                ${e.errorCause ? `<div class="text-[11px] text-slate-500 mt-0.5">${CAUSE_LABELS[e.errorCause]}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 text-right">
+                <button type="button" data-delete-entry="${escapeHtml(e.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Excluir">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      function renderErrors() {
+        const statusFilter = document.getElementById('errFilterStatus').value;
+        const subjectFilter = document.getElementById('errFilterSubject').value;
+        const causeFilter = document.getElementById('errFilterCause').value;
+
+        let list = state.entries.filter(e => e.result === 'erro' || e.result === 'chute');
+        if (statusFilter === 'pending') list = list.filter(e => !e.mastered);
+        if (statusFilter === 'mastered') list = list.filter(e => e.mastered);
+        if (subjectFilter !== 'all') list = list.filter(e => e.subject === subjectFilter);
+        if (causeFilter !== 'all') list = list.filter(e => e.errorCause === causeFilter);
+
+        // Sort highest weight first, then oldest review date
+        list.sort((a, b) => {
+          const wa = (SUBJECT_MAP[a.subject] || { peso: 1 }).peso;
+          const wb = (SUBJECT_MAP[b.subject] || { peso: 1 }).peso;
+          if (wb !== wa) return wb - wa;
+          return String(a.nextReviewDate || '').localeCompare(String(b.nextReviewDate || ''));
+        });
+
+        const grid = document.getElementById('errorsGrid');
+        if (list.length === 0) {
+          grid.innerHTML = '<div class="card-surface p-8 text-center text-sm text-slate-500 md:col-span-2">Nenhum item nessa fila com os filtros atuais.</div>';
+          return;
+        }
+
+        const today = todayISO();
+        grid.innerHTML = list.map(e => {
+          const meta = SUBJECT_MAP[e.subject] || { peso: 1 };
+          const isDue = !e.mastered && e.nextReviewDate && e.nextReviewDate <= today;
+          const stageLabel = e.mastered
+            ? 'Dominada (2 acertos)'
+            : (e.reviewStage === 0 ? '1ª revisão (+3d)' : '2ª revisão (+7d)');
+
+          return `
+            <div class="card-surface p-4 flex flex-col justify-between gap-3 ${isDue ? 'border-l-4 border-l-rose-500' : ''}">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-slate-900">${escapeHtml(e.examName)} · Q#${escapeHtml(e.questionNumber)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${meta.peso === 3 ? 'bg-violet-100 text-violet-800' : (meta.peso === 2 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')}">
+                        ${escapeHtml(e.subject)} (P${meta.peso})
+                      </span>
+                    </div>
+                    <div class="text-sm font-semibold text-indigo-700 mt-1">${escapeHtml(e.subtopic)}</div>
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-lg text-[11px] font-semibold ${e.mastered ? 'bg-emerald-100 text-emerald-800' : (isDue ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600')}">
+                    ${stageLabel}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs text-slate-600 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 font-medium">${e.result === 'chute' ? 'Acerto no chute' : 'Erro'}</span>
+                  ${e.errorCause ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-medium">${CAUSE_LABELS[e.errorCause]}</span>` : ''}
+                  ${!e.mastered && e.nextReviewDate ? `<span class="text-[11px] text-slate-500">Próx.: ${escapeHtml(e.nextReviewDate)}</span>` : ''}
+                </div>
+
+                ${e.note ? `<p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-200">${escapeHtml(e.note)}</p>` : ''}
+                ${e.resolution ? `
+                  <details class="rounded-lg border border-indigo-200 bg-indigo-50/50 p-2.5 text-xs">
+                    <summary class="cursor-pointer font-semibold text-indigo-800 select-none flex items-center justify-between">
+                      <span>Ver resolução comentada</span>
+                      <span class="text-[10px] font-normal text-indigo-600">tente refazer antes de abrir</span>
+                    </summary>
+                    <p class="mt-2 text-slate-700 whitespace-pre-line leading-relaxed border-t border-indigo-200/70 pt-2">${escapeHtml(e.resolution)}</p>
+                  </details>
+                ` : ''}
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <button type="button" data-edit-res="${escapeHtml(e.id)}" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold transition">
+                  ${e.resolution ? 'Editar resolução' : '+ Adicionar resolução'}
+                </button>
+                <div class="flex items-center gap-2">
+                ${!e.mastered ? `
+                  <button type="button" data-review-fail="${escapeHtml(e.id)}" class="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+                    Errei de novo
+                  </button>
+                  <button type="button" data-review-pass="${escapeHtml(e.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                    Acertei na revisão
+                  </button>
+                ` : `
+                  <button type="button" data-review-fail="${escapeHtml(e.id)}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium transition">
+                    Voltar para a fila
+                  </button>
+                `}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderEssays() {
+        const covGrid = document.getElementById('genreCoverageGrid');
+        covGrid.innerHTML = ESSAY_GENRES.map(genre => {
+          const items = state.essays.filter(es => es.genre === genre);
+          const avg = items.length > 0 ? Math.round(items.reduce((acc, x) => acc + x.total, 0) / items.length) : null;
+          const covered = items.length > 0;
+          return `
+            <div class="p-3 rounded-xl border ${covered ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+              <div class="text-xs font-bold text-slate-900 leading-tight">${escapeHtml(genre)}</div>
+              <div class="mt-2 flex items-center justify-between text-[11px]">
+                <span class="${covered ? 'text-emerald-700 font-semibold' : 'text-slate-500'}">${items.length} ${items.length === 1 ? 'texto' : 'textos'}</span>
+                <span class="font-bold text-slate-800">${avg !== null ? `${avg}/80` : '—'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const histEl = document.getElementById('essayHistoryList');
+        if (state.essays.length === 0) {
+          histEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Nenhuma redação registrada ainda.</p>';
+          return;
+        }
+
+        histEl.innerHTML = [...state.essays].reverse().map(es => `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-900">${escapeHtml(es.title)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">${escapeHtml(es.genre)}</span>
+              </div>
+              <div class="text-[11px] text-slate-500">
+                Proposta ${es.scores.proposta}/20 · Gênero ${es.scores.genero}/20 · Coesão ${es.scores.coesao}/20 · Escrita ${es.scores.escrita}/12 · Leitura ${es.scores.leitura}/8
+              </div>
+              ${es.note ? `<p class="text-xs text-slate-700 pt-0.5">${escapeHtml(es.note)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${es.total}/80</span>
+              <button type="button" data-delete-essay="${escapeHtml(es.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Excluir redação">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+        lucide.createIcons();
+      }
+
+      function renderAll() {
+        const banner = document.getElementById('demoBanner');
+        if (banner) {
+          banner.classList.toggle('hidden', !state.isDemoMode);
+        }
+        renderDashboard();
+        renderHistory();
+        renderErrors();
+        renderEssays();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.tab-btn, .bottom-nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        ['dashboard', 'exam', 'log', 'errors', 'essays'].forEach(v => {
+          const sec = document.getElementById(`view-${v}`);
+          if (sec) sec.classList.toggle('hidden', v !== tabName);
+        });
+        if (tabName === 'dashboard') {
+          renderDashboard();
+        }
+      }
+
+      function updateSubjectSuggestions() {
+        const subjName = document.getElementById('fSubject').value;
+        const meta = SUBJECT_MAP[subjName] || SUBJECTS[0];
+        const pill = document.getElementById('subjectWeightPill');
+        pill.textContent = `Peso ${meta.peso} · ${meta.questoes}q`;
+        pill.className = `px-2.5 py-1 rounded-full text-xs font-bold ${
+          meta.peso === 3 ? 'bg-violet-100 text-violet-800' : (meta.peso === 2 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')
+        }`;
+
+        const dl = document.getElementById('subtopicSuggestions');
+        dl.innerHTML = meta.suggestions.map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+      }
+
+      function updateEssayLiveTotal() {
+        const p = Number(document.getElementById('sProposta').value);
+        const g = Number(document.getElementById('sGenero').value);
+        const c = Number(document.getElementById('sCoesao').value);
+        const e = Number(document.getElementById('sEscrita').value);
+        const l = Number(document.getElementById('sLeitura').value);
+        document.getElementById('valProposta').textContent = p;
+        document.getElementById('valGenero').textContent = g;
+        document.getElementById('valCoesao').textContent = c;
+        document.getElementById('valEscrita').textContent = e;
+        document.getElementById('valLeitura').textContent = l;
+        document.getElementById('essayLiveTotal').textContent = `${p + g + c + e + l} / 80`;
+      }
+
+      function initControls() {
+        // Populate Subject selects
+        const fSubject = document.getElementById('fSubject');
+        const prioFilter = document.getElementById('prioritySubjectFilter');
+        const errSubjFilter = document.getElementById('errFilterSubject');
+
+        SUBJECTS.forEach(s => {
+          const opt1 = document.createElement('option');
+          opt1.value = s.name;
+          opt1.textContent = `${s.name} (Peso ${s.peso} · ${s.questoes}q)`;
+          fSubject.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = s.name;
+          opt2.textContent = `${s.name} (Peso ${s.peso})`;
+          prioFilter.appendChild(opt2);
+
+          const opt3 = document.createElement('option');
+          opt3.value = s.name;
+          opt3.textContent = s.name;
+          errSubjFilter.appendChild(opt3);
+        });
+
+        // Populate Essay Genres
+        const eGenre = document.getElementById('eGenre');
+        ESSAY_GENRES.forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          eGenre.appendChild(opt);
+        });
+
+        updateSubjectSuggestions();
+        updateEssayLiveTotal();
+
+        // Tab switching (desktop + mobile bottom nav)
+        document.querySelectorAll('.tab-btn, .bottom-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchTab(btn.dataset.tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        // Subject change -> suggestions
+        fSubject.addEventListener('change', updateSubjectSuggestions);
+
+        // Result segmented pills
+        document.querySelectorAll('.result-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedResult = btn.dataset.val;
+            document.querySelectorAll('.result-pill').forEach(b => {
+              b.dataset.selected = String(b.dataset.val === state.selectedResult);
+            });
+            const causeBox = document.getElementById('errorCauseContainer');
+            causeBox.classList.toggle('hidden', state.selectedResult === 'acerto');
+          });
+        });
+
+        // Submit Question
+        document.getElementById('questionForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const examName = document.getElementById('fExamName').value.trim();
+          const qNum = Number(document.getElementById('fQuestionNum').value);
+          const subject = document.getElementById('fSubject').value;
+          const subtopic = document.getElementById('fSubtopic').value.trim();
+          const note = document.getElementById('fNote').value.trim();
+          const resolution = document.getElementById('fResolution').value.trim();
+          const result = state.selectedResult;
+          const errorCause = result === 'acerto' ? null : document.getElementById('fErrorCause').value;
+
+          if (!examName || !subtopic) return;
+
+          const newEntry = {
+            id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            examName,
+            date: todayISO(),
+            questionNumber: qNum,
+            subject,
+            subtopic,
+            result,
+            errorCause,
+            note,
+            resolution,
+            reviewStage: result === 'acerto' ? 2 : 0,
+            nextReviewDate: result === 'acerto' ? null : addDaysISO(REVIEW_INTERVALS[0]),
+            mastered: result === 'acerto'
+          };
+
+          state.entries.push(newEntry);
+          if (state.isDemoMode) {
+            state.isDemoMode = false;
+          }
+          saveState();
+          renderAll();
+
+          if (document.getElementById('fAutoIncrement').checked) {
+            document.getElementById('fQuestionNum').value = qNum + 1;
+          }
+          document.getElementById('fNote').value = '';
+          document.getElementById('fResolution').value = '';
+          showToast(`Questão #${qNum} (${subject}) salva!`);
+        });
+
+        // Filters
+        prioFilter.addEventListener('change', renderDashboard);
+        document.getElementById('historySearch').addEventListener('input', renderHistory);
+        document.getElementById('errFilterStatus').addEventListener('change', renderErrors);
+        document.getElementById('errFilterSubject').addEventListener('change', renderErrors);
+        document.getElementById('errFilterCause').addEventListener('change', renderErrors);
+
+        // Delegated Delete Entry
+        document.getElementById('historyTableBody').addEventListener('click', e => {
+          const btn = e.target.closest('[data-delete-entry]');
+          if (!btn) return;
+          const id = btn.dataset.deleteEntry;
+          state.entries = state.entries.filter(item => item.id !== id);
+          saveState();
+          renderAll();
+          showToast('Questão removida.');
+        });
+
+        // Delegated Spaced Repetition actions
+        document.getElementById('errorsGrid').addEventListener('click', e => {
+          const passBtn = e.target.closest('[data-review-pass]');
+          const failBtn = e.target.closest('[data-review-fail]');
+          if (passBtn) {
+            const id = passBtn.dataset.reviewPass;
+            const item = state.entries.find(x => x.id === id);
+            if (!item) return;
+            if (item.reviewStage === 0) {
+              item.reviewStage = 1;
+              item.nextReviewDate = addDaysISO(REVIEW_INTERVALS[1]);
+              showToast('Ótimo! Próxima revisão em 7 dias.');
+            } else {
+              item.reviewStage = 2;
+              item.mastered = true;
+              item.nextReviewDate = null;
+              showToast('Subtópico marcado como dominado!');
+            }
+            saveState();
+            renderAll();
+          } else if (failBtn) {
+            const id = failBtn.dataset.reviewFail;
+            const item = state.entries.find(x => x.id === id);
+            if (!item) return;
+            item.reviewStage = 0;
+            item.mastered = false;
+            item.nextReviewDate = addDaysISO(REVIEW_INTERVALS[0]);
+            saveState();
+            renderAll();
+            showToast('Reagendada para revisão em 3 dias.');
+          }
+        });
+
+        // Essay sliders
+        ['sProposta', 'sGenero', 'sCoesao', 'sEscrita', 'sLeitura'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateEssayLiveTotal);
+        });
+
+        // Essay Submit
+        document.getElementById('essayForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = document.getElementById('eTitle').value.trim();
+          const genre = document.getElementById('eGenre').value;
+          const note = document.getElementById('eNote').value.trim();
+          const scores = {
+            proposta: Number(document.getElementById('sProposta').value),
+            genero: Number(document.getElementById('sGenero').value),
+            coesao: Number(document.getElementById('sCoesao').value),
+            escrita: Number(document.getElementById('sEscrita').value),
+            leitura: Number(document.getElementById('sLeitura').value)
+          };
+          const total = scores.proposta + scores.genero + scores.coesao + scores.escrita + scores.leitura;
+          if (!title) return;
+
+          state.essays.push({
+            id: `es_${Date.now()}`,
+            title,
+            date: todayISO(),
+            genre,
+            scores,
+            total,
+            note
+          });
+          if (state.isDemoMode) state.isDemoMode = false;
+          saveState();
+          renderAll();
+          document.getElementById('eTitle').value = '';
+          document.getElementById('eNote').value = '';
+          showToast(`Redação salva (${total}/80 pts)!`);
+        });
+
+        // Delegated Delete Essay
+        document.getElementById('essayHistoryList').addEventListener('click', e => {
+          const btn = e.target.closest('[data-delete-essay]');
+          if (!btn) return;
+          const id = btn.dataset.deleteEssay;
+          state.essays = state.essays.filter(es => es.id !== id);
+          saveState();
+          renderAll();
+          showToast('Redação removida.');
+        });
+
+        // Clear Demo Button
+        document.getElementById('btnClearDemo').addEventListener('click', () => {
+          state.isDemoMode = false;
+          state.entries = [];
+          state.essays = [];
+          saveState();
+          renderAll();
+          switchTab('log');
+          showToast('Exemplo limpo! Pronto para suas provas reais.');
+        });
+
+        // Reset Modal
+        const resetModal = document.getElementById('resetModal');
+        document.getElementById('btnResetModal').addEventListener('click', () => {
+          resetModal.classList.remove('hidden');
+        });
+        document.getElementById('btnCancelReset').addEventListener('click', () => {
+          resetModal.classList.add('hidden');
+        });
+        document.getElementById('btnConfirmReset').addEventListener('click', () => {
+          state.isDemoMode = false;
+          state.entries = [];
+          state.essays = [];
+          saveState();
+          renderAll();
+          resetModal.classList.add('hidden');
+          showToast('Todos os dados foram limpos.');
+        });
+
+        // Export JSON
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const payload = JSON.stringify({
+            app: 'UFU Med Analytics',
+            exportedAt: new Date().toISOString(),
+            entries: state.entries,
+            essays: state.essays
+          }, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ufu-med-analytics-${todayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Backup JSON exportado!');
+        });
+
+        // Import JSON
+        document.getElementById('inputImportJson').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (!parsed || !Array.isArray(parsed.entries)) {
+                showToast('Arquivo JSON inválido.');
+                return;
+              }
+              state.isDemoMode = false;
+              state.entries = parsed.entries;
+              state.essays = Array.isArray(parsed.essays) ? parsed.essays : [];
+              saveState();
+              renderAll();
+              showToast(`Importado: ${state.entries.length} questões!`);
+            } catch (err) {
+              showToast('Erro ao ler o arquivo JSON.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+      }
+
+
+      // =========================================================
+      // EXAM ROOM: PDF VIEWER + INTERACTIVE ANSWER SHEET + GRADER
+      // =========================================================
+      if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      const examState = {
+        questionCount: 65,
+        answers: {},     // { qNum: 'A'|'B'|'C'|'D' }
+        guesses: {},     // { qNum: boolean }
+        pdfDoc: null,
+        currentPage: 1,
+        totalPages: 0,
+        scale: 1.25,
+        timerSeconds: 5 * 3600 + 30 * 60,
+        timerRunning: false,
+        timerInterval: null,
+        gradedItems: [], // [{ qNum, userAns, keyAns, result, subject, subtopic, errorCause, resolution }]
+        resolutionsMap: {} // { qNum: string }
+      };
+
+      const SAMPLE_MINI_QUESTIONS = [
+        {
+          q: 1, subject: 'Biologia', subtopic: 'Genética', key: 'B',
+          text: 'Em uma família, pais com fenótipo normal têm uma filha afetada por uma condição autossômica recessiva. Qual a probabilidade de o próximo filho do casal ser afetado?',
+          opts: ['A) 1/2', 'B) 1/4', 'C) 3/4', 'D) 1/8'],
+          resolution: 'Como pais normais tiveram uma filha afetada (aa) por herança autossômica recessiva, ambos são obrigatoriamente heterozigotos (Aa × Aa). Pelo quadro de Punnett (AA, Aa, Aa, aa), a chance de o próximo filho ser afetado (aa) é 1/4 (alternativa B).'
+        },
+        {
+          q: 2, subject: 'Física', subtopic: 'Eletrodinâmica', key: 'C',
+          text: 'Dois resistores ôhmicos de 6 Ω e 3 Ω são associados em paralelo e ligados a uma fonte ideal de 12 V. Qual é a corrente total fornecida pela fonte?',
+          opts: ['A) 2 A', 'B) 4 A', 'C) 6 A', 'D) 9 A'],
+          resolution: '1) Resistência equivalente em paralelo: Req = (6 × 3) / (6 + 3) = 18 / 9 = 2 Ω.\n2) Primeira Lei de Ohm: i = U / Req = 12 V / 2 Ω = 6 A (alternativa C).'
+        },
+        {
+          q: 3, subject: 'Química', subtopic: 'Equilíbrio Químico', key: 'A',
+          text: 'Em uma reação reversível exotérmica em equilíbrio, o aumento da temperatura do sistema provoca:',
+          opts: ['A) deslocamento no sentido dos reagentes (endotérmico).', 'B) deslocamento no sentido dos produtos.', 'C) aumento da constante de equilíbrio Kc.', 'D) nenhuma alteração na posição de equilíbrio.'],
+          resolution: 'Pelo Princípio de Le Chatelier, aumentar a temperatura favorece o sentido endotérmico (que absorve calor). Como a reação direta é exotérmica, o equilíbrio desloca-se no sentido inverso, isto é, para os reagentes (alternativa A).'
+        },
+        {
+          q: 4, subject: 'Matemática', subtopic: 'Probabilidade', key: 'D',
+          text: 'Ao lançar simultaneamente dois dados honestos de 6 faces, qual é a probabilidade de a soma dos resultados ser igual a 7?',
+          opts: ['A) 1/12', 'B) 1/9', 'C) 1/4', 'D) 1/6'],
+          resolution: 'Espaço amostral ao lançar dois dados: 6 × 6 = 36 pares possíveis. Casos favoráveis para soma 7: (1,6), (2,5), (3,4), (4,3), (5,2) e (6,1) → 6 casos. Probabilidade = 6/36 = 1/6 (alternativa D).'
+        },
+        {
+          q: 5, subject: 'Literatura', subtopic: 'Uma vida em segredo', key: 'B',
+          text: 'No romance "Uma vida em segredo", de Autran Dourado (obra obrigatória da UFU 2027/2), a protagonista Biela caracteriza-se principalmente por:',
+          opts: ['A) liderar uma revolta política no interior de Minas Gerais.', 'B) viver um processo de deslocamento e recolhimento ao mudar-se da fazenda para a cidade.', 'C) buscar ascensão social por meio de um casamento arranjado na corte.', 'D) narrar suas memórias em primeira pessoa sob forma de cartas.'],
+          resolution: 'Em "Uma vida em segredo" (Autran Dourado), Gabriela (Biela) deixa a fazenda após a morte do pai para viver na casa dos primos na cidade. Incapaz de se adaptar às convenções burguesas, recolhe-se à própria interioridade e simplicidade (alternativa B).'
+        }
+      ];
+
+      function defaultSubjectForQuestion(qNum, total) {
+        if (total === 5 && SAMPLE_MINI_QUESTIONS[qNum - 1]) {
+          return SAMPLE_MINI_QUESTIONS[qNum - 1].subject;
+        }
+        if (total === 65) {
+          if (qNum <= 10) return 'Língua Portuguesa';
+          if (qNum <= 15) return 'Literatura';
+          if (qNum <= 20) return 'Língua Estrangeira';
+          if (qNum <= 30) return 'Matemática';
+          if (qNum <= 35) return 'Biologia';
+          if (qNum <= 40) return 'Física';
+          if (qNum <= 45) return 'Química';
+          if (qNum <= 50) return 'Geografia';
+          if (qNum <= 55) return 'História';
+          if (qNum <= 60) return 'Filosofia';
+          return 'Sociologia';
+        }
+        const idx = Math.min(SUBJECTS.length - 1, Math.floor(((qNum - 1) / total) * SUBJECTS.length));
+        return SUBJECTS[idx].name;
+      }
+
+      function formatTimer(sec) {
+        const s = Math.max(0, sec);
+        const h = String(Math.floor(s / 3600)).padStart(2, '0');
+        const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const r = String(s % 60).padStart(2, '0');
+        return `${h}:${m}:${r}`;
+      }
+
+      function updateTimerUI() {
+        const el = document.getElementById('examTimerDisplay');
+        const btn = document.getElementById('btnTimerToggle');
+        if (el) el.textContent = formatTimer(examState.timerSeconds);
+        if (btn) btn.textContent = examState.timerRunning ? 'Pausar' : 'Iniciar';
+      }
+
+      async function renderPdfPage(pageNum) {
+        if (!examState.pdfDoc) return;
+        const page = await examState.pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: examState.scale });
+        const canvas = document.getElementById('pdfCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        document.getElementById('pdfPageInfo').textContent = `${examState.currentPage} / ${examState.totalPages}`;
+        document.getElementById('btnPdfPrev').disabled = examState.currentPage <= 1;
+        document.getElementById('btnPdfNext').disabled = examState.currentPage >= examState.totalPages;
+      }
+
+      function renderAnswerSheet() {
+        const container = document.getElementById('answerSheetList');
+        const count = examState.questionCount;
+        const answered = Object.keys(examState.answers).filter(k => Number(k) <= count && examState.answers[k]).length;
+        document.getElementById('examProgressText').textContent = `${answered} de ${count} respondidas · Marque "?" se chutou`;
+
+        const rows = [];
+        for (let q = 1; q <= count; q++) {
+          const sel = examState.answers[q] || '';
+          const isGuess = Boolean(examState.guesses[q]);
+          const optsHtml = ['A', 'B', 'C', 'D'].map(letter => {
+            const active = sel === letter;
+            return `<button type="button" data-q="${q}" data-opt="${letter}" class="w-10 h-9 sm:w-9 sm:h-8 rounded-lg text-xs font-bold border transition ${
+              active
+                ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                : 'bg-white border-slate-200 text-slate-600 hover:bg-indigo-50 hover:border-indigo-300'
+            }">${letter}</button>`;
+          }).join('');
+
+          rows.push(`
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${sel ? 'bg-indigo-50/40 border-indigo-200/70' : 'bg-white border-slate-200/80'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 text-xs font-bold text-slate-700">${String(q).padStart(2, '0')}</span>
+                <div class="flex items-center gap-1">${optsHtml}</div>
+              </div>
+              <button type="button" data-q-guess="${q}" title="Marcar como chute / dúvida" class="px-2.5 h-9 sm:h-8 rounded-lg text-xs font-bold border transition ${
+                isGuess
+                  ? 'bg-amber-100 border-amber-400 text-amber-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-700 hover:border-amber-300'
+              }">?</button>
+            </div>
+          `);
+        }
+        container.innerHTML = rows.join('');
+      }
+
+      function parseGabaritoText(raw, maxQ) {
+        const keyMap = {};
+        const text = String(raw || '').toUpperCase();
+        // Pattern 1: numbered pairs like "1-A", "01: B", "1. C", "1 D", "12 - ANULADA"
+        const pairRegex = /\b(\d{1,3})\s*[-.:)\s]\s*([ABCD]|ANULADA|\*)\b/g;
+        let match;
+        while ((match = pairRegex.exec(text)) !== null) {
+          const num = Number(match[1]);
+          const val = match[2];
+          if (num >= 1 && num <= maxQ) {
+            keyMap[num] = (val === 'ANULADA' || val === '*') ? '*' : val;
+          }
+        }
+        if (Object.keys(keyMap).length >= 3) {
+          return keyMap;
+        }
+        // Pattern 2: sequential standalone letters A B C D
+        const tokens = text.match(/\b([ABCD]|\*)\b/g) || [];
+        tokens.slice(0, maxQ).forEach((letter, idx) => {
+          keyMap[idx + 1] = letter;
+        });
+        return keyMap;
+      }
+
+      function renderGradedReviewTable() {
+        const wrapper = document.getElementById('gradedReviewWrapper');
+        const tbody = document.getElementById('gradedReviewBody');
+        if (examState.gradedItems.length === 0) {
+          wrapper.classList.add('hidden');
+          return;
+        }
+        wrapper.classList.remove('hidden');
+
+        const subjOptionsHtml = (selected) => SUBJECTS.map(s =>
+          `<option value="${escapeHtml(s.name)}" ${s.name === selected ? 'selected' : ''}>${escapeHtml(s.name)} (P${s.peso})</option>`
+        ).join('');
+
+        tbody.innerHTML = examState.gradedItems.map((item, idx) => {
+          const statusBadge = item.result === 'acerto'
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Acerto</span>'
+            : (item.result === 'chute'
+              ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Chute</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">Erro</span>');
+
+          const causeSelect = item.result === 'acerto'
+            ? '<span class="text-slate-400">—</span>'
+            : `<select data-grade-cause="${idx}" class="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs">
+                <option value="conteudo" ${item.errorCause === 'conteudo' ? 'selected' : ''}>Conteúdo</option>
+                <option value="interpretacao" ${item.errorCause === 'interpretacao' ? 'selected' : ''}>Interpretação</option>
+                <option value="distracao" ${item.errorCause === 'distracao' ? 'selected' : ''}>Distração</option>
+                <option value="tempo" ${item.errorCause === 'tempo' ? 'selected' : ''}>Tempo</option>
+              </select>`;
+
+          return `
+            <tr class="${item.result === 'erro' ? 'bg-rose-50/40' : (item.result === 'chute' ? 'bg-amber-50/40' : '')}">
+              <td class="py-2 px-3 font-bold text-slate-800">#${item.qNum}</td>
+              <td class="py-2 px-3 font-mono font-semibold">${escapeHtml(item.userAns || '—')} / <span class="text-indigo-700">${escapeHtml(item.keyAns)}</span></td>
+              <td class="py-2 px-3">${statusBadge}</td>
+              <td class="py-2 px-3">
+                <select data-grade-subj="${idx}" class="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs max-w-[140px]">
+                  ${subjOptionsHtml(item.subject)}
+                </select>
+              </td>
+              <td class="py-2 px-3">
+                <input type="text" data-grade-topic="${idx}" value="${escapeHtml(item.subtopic)}" placeholder="Ex.: Genética" class="rounded border border-slate-300 px-2 py-1 text-xs w-32" />
+              </td>
+              <td class="py-2 px-3">${causeSelect}</td>
+              <td class="py-2 px-3">
+                ${item.result === 'acerto'
+                  ? '<span class="text-slate-400">—</span>'
+                  : `<button type="button" data-grade-res="${idx}" class="px-2 py-1 rounded-md border text-[11px] font-semibold transition ${
+                      item.resolution
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100'
+                        : 'bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50'
+                    }">${item.resolution ? 'Ver / Editar' : '+ Resolução'}</button>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function initExamRoomControls() {
+        renderAnswerSheet();
+        updateTimerUI();
+
+        // Question count change
+        document.getElementById('examRoomCount').addEventListener('change', e => {
+          examState.questionCount = Number(e.target.value);
+          renderAnswerSheet();
+        });
+
+        // Upload Exam PDF
+        document.getElementById('inputExamPdf').addEventListener('change', async e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (typeof pdfjsLib === 'undefined') {
+            showToast('Biblioteca de PDF indisponível no momento.');
+            return;
+          }
+          try {
+            const buf = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            examState.pdfDoc = pdf;
+            examState.totalPages = pdf.numPages;
+            examState.currentPage = 1;
+            document.getElementById('pdfFileName').textContent = file.name;
+            document.getElementById('examRoomName').value = file.name.replace(/\.pdf$/i, '').slice(0, 32);
+            document.getElementById('pdfEmptyState').classList.add('hidden');
+            document.getElementById('sampleExamPreview').classList.add('hidden');
+            document.getElementById('pdfCanvas').classList.remove('hidden');
+            await renderPdfPage(1);
+            showToast(`PDF carregado (${pdf.numPages} páginas)!`);
+          } catch (err) {
+            showToast('Não foi possível abrir este PDF.');
+          }
+          e.target.value = '';
+        });
+
+        // PDF pagination & zoom
+        document.getElementById('btnPdfPrev').addEventListener('click', () => {
+          if (examState.currentPage > 1) {
+            examState.currentPage -= 1;
+            renderPdfPage(examState.currentPage);
+          }
+        });
+        document.getElementById('btnPdfNext').addEventListener('click', () => {
+          if (examState.currentPage < examState.totalPages) {
+            examState.currentPage += 1;
+            renderPdfPage(examState.currentPage);
+          }
+        });
+        document.getElementById('btnPdfZoomIn').addEventListener('click', () => {
+          if (!examState.pdfDoc) return;
+          examState.scale = Math.min(2.4, examState.scale + 0.2);
+          renderPdfPage(examState.currentPage);
+        });
+        document.getElementById('btnPdfZoomOut').addEventListener('click', () => {
+          if (!examState.pdfDoc) return;
+          examState.scale = Math.max(0.7, examState.scale - 0.2);
+          renderPdfPage(examState.currentPage);
+        });
+
+        // Sample mini exam (test without PDF)
+        document.getElementById('btnLoadSampleExam').addEventListener('click', () => {
+          examState.pdfDoc = null;
+          examState.questionCount = 5;
+          examState.answers = {};
+          examState.guesses = {};
+          document.getElementById('examRoomCount').value = '5';
+          document.getElementById('examRoomName').value = 'Mini-Simulado UFU (Teste)';
+          document.getElementById('pdfFileName').textContent = 'Mini-Simulado UFU (5 questões)';
+          document.getElementById('pdfPageInfo').textContent = '1 / 1';
+          document.getElementById('pdfEmptyState').classList.add('hidden');
+          document.getElementById('pdfCanvas').classList.add('hidden');
+
+          const preview = document.getElementById('sampleExamPreview');
+          preview.classList.remove('hidden');
+          preview.innerHTML = SAMPLE_MINI_QUESTIONS.map(sq => `
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-700">Questão ${sq.q} · ${escapeHtml(sq.subject)}</span>
+                <span class="text-[11px] text-slate-500">${escapeHtml(sq.subtopic)}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${escapeHtml(sq.text)}</p>
+              <div class="grid grid-cols-1 gap-1 pt-1 text-xs text-slate-700">
+                ${sq.opts.map(o => `<div class="px-2 py-1 rounded bg-slate-50">${escapeHtml(o)}</div>`).join('')}
+              </div>
+            </div>
+          `).join('');
+
+          document.getElementById('gabaritoInput').value = SAMPLE_MINI_QUESTIONS.map(sq => `${sq.q}-${sq.key}`).join(' ');
+          renderAnswerSheet();
+          showToast('Mini-simulado carregado! Responda ao lado e clique em Corrigir Prova.');
+        });
+
+        // Timer controls
+        document.getElementById('btnTimerToggle').addEventListener('click', () => {
+          if (examState.timerRunning) {
+            clearInterval(examState.timerInterval);
+            examState.timerInterval = null;
+            examState.timerRunning = false;
+          } else {
+            if (examState.timerInterval) clearInterval(examState.timerInterval);
+            examState.timerRunning = true;
+            examState.timerInterval = setInterval(() => {
+              if (examState.timerSeconds > 0) {
+                examState.timerSeconds -= 1;
+                updateTimerUI();
+              } else {
+                clearInterval(examState.timerInterval);
+                examState.timerInterval = null;
+                examState.timerRunning = false;
+                updateTimerUI();
+                showToast('Tempo de prova encerrado!');
+              }
+            }, 1000);
+          }
+          updateTimerUI();
+        });
+
+        document.getElementById('btnTimerReset').addEventListener('click', () => {
+          if (examState.timerInterval) {
+            clearInterval(examState.timerInterval);
+            examState.timerInterval = null;
+          }
+          examState.timerRunning = false;
+          examState.timerSeconds = 5 * 3600 + 30 * 60;
+          updateTimerUI();
+        });
+
+        // Delegated Answer Sheet clicks
+        document.getElementById('answerSheetList').addEventListener('click', e => {
+          const optBtn = e.target.closest('[data-opt]');
+          const guessBtn = e.target.closest('[data-q-guess]');
+          if (optBtn) {
+            const q = Number(optBtn.dataset.q);
+            const opt = optBtn.dataset.opt;
+            examState.answers[q] = examState.answers[q] === opt ? '' : opt;
+            renderAnswerSheet();
+          } else if (guessBtn) {
+            const q = Number(guessBtn.dataset.qGuess);
+            examState.guesses[q] = !examState.guesses[q];
+            renderAnswerSheet();
+          }
+        });
+
+        // Open / Close Grader Panel
+        document.getElementById('btnOpenGrader').addEventListener('click', () => {
+          const panel = document.getElementById('graderPanel');
+          panel.classList.remove('hidden');
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        document.getElementById('btnCloseGrader').addEventListener('click', () => {
+          document.getElementById('graderPanel').classList.add('hidden');
+        });
+
+        // Read Gabarito PDF / TXT
+        document.getElementById('inputKeyPdf').addEventListener('change', async e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            let extracted = '';
+            if (file.name.toLowerCase().endsWith('.txt')) {
+              extracted = await file.text();
+            } else if (typeof pdfjsLib !== 'undefined') {
+              const buf = await file.arrayBuffer();
+              const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+              for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const tc = await page.getTextContent();
+                extracted += tc.items.map(it => it.str).join(' ') + '\n';
+              }
+            }
+            const parsed = parseGabaritoText(extracted, examState.questionCount);
+            const keysFound = Object.keys(parsed).sort((a, b) => Number(a) - Number(b));
+            if (keysFound.length === 0) {
+              showToast('Não encontrei letras de gabarito nesse arquivo. Cole manualmente.');
+            } else {
+              document.getElementById('gabaritoInput').value = keysFound.map(k => `${k}-${parsed[k]}`).join(' ');
+              showToast(`Gabarito extraído: ${keysFound.length} questões detectadas!`);
+            }
+          } catch (err) {
+            showToast('Erro ao ler o arquivo do gabarito.');
+          }
+          e.target.value = '';
+        });
+
+        // Run Auto-Grade
+        document.getElementById('btnRunGrade').addEventListener('click', () => {
+          const raw = document.getElementById('gabaritoInput').value;
+          const keyMap = parseGabaritoText(raw, examState.questionCount);
+          const keys = Object.keys(keyMap).map(Number).sort((a, b) => a - b);
+          if (keys.length === 0) {
+            showToast('Cole o gabarito oficial antes de corrigir.');
+            return;
+          }
+
+          let hits = 0;
+          let cleanHits = 0;
+          let guessHits = 0;
+          let errors = 0;
+          const graded = [];
+
+          keys.forEach(qNum => {
+            const keyAns = keyMap[qNum];
+            const userAns = examState.answers[qNum] || '';
+            const isGuess = Boolean(examState.guesses[qNum]);
+            const isCorrect = keyAns === '*' || (userAns && userAns === keyAns);
+
+            let result = 'erro';
+            if (isCorrect) {
+              hits += 1;
+              if (isGuess) {
+                result = 'chute';
+                guessHits += 1;
+              } else {
+                result = 'acerto';
+                cleanHits += 1;
+              }
+            } else {
+              errors += 1;
+            }
+
+            const subj = defaultSubjectForQuestion(qNum, examState.questionCount);
+            const sampleMeta = examState.questionCount === 5 ? SAMPLE_MINI_QUESTIONS[qNum - 1] : null;
+            graded.push({
+              qNum,
+              userAns,
+              keyAns,
+              result,
+              subject: subj,
+              subtopic: sampleMeta ? sampleMeta.subtopic : (SUBJECT_MAP[subj]?.suggestions[0] || 'Geral'),
+              errorCause: result === 'acerto' ? null : 'conteudo',
+              resolution: result === 'acerto' ? '' : (examState.resolutionsMap[qNum] || (sampleMeta ? sampleMeta.resolution : ''))
+            });
+          });
+
+          examState.gradedItems = graded;
+          document.getElementById('graderScoreVal').textContent = `${hits} / ${keys.length}`;
+          document.getElementById('graderScoreDetail').textContent = `${cleanHits} limpos · ${guessHits} chutes · ${errors} erros`;
+          renderGradedReviewTable();
+          showToast(`Prova corrigida: ${hits}/${keys.length} acertos!`);
+        });
+
+        // Live edits in graded review table
+        document.getElementById('gradedReviewBody').addEventListener('change', e => {
+          const subjSel = e.target.closest('[data-grade-subj]');
+          const causeSel = e.target.closest('[data-grade-cause]');
+          if (subjSel) {
+            const idx = Number(subjSel.dataset.gradeSubj);
+            examState.gradedItems[idx].subject = subjSel.value;
+          } else if (causeSel) {
+            const idx = Number(causeSel.dataset.gradeCause);
+            examState.gradedItems[idx].errorCause = causeSel.value;
+          }
+        });
+        document.getElementById('gradedReviewBody').addEventListener('input', e => {
+          const topicInp = e.target.closest('[data-grade-topic]');
+          if (topicInp) {
+            const idx = Number(topicInp.dataset.gradeTopic);
+            examState.gradedItems[idx].subtopic = topicInp.value;
+          }
+        });
+
+        // Parse Resolution PDF / TXT into { qNum: text }
+        function parseResolutionsText(raw, maxQ) {
+          const map = {};
+          const text = String(raw || '').replace(/\r/g, '\n');
+          const regex = /(?:^|\n)\s*(?:QUEST[ÃA]O|Q\.?)\s*0?(\d{1,3})\b[\s\-.:)]*/gi;
+          const matches = [];
+          let m;
+          while ((m = regex.exec(text)) !== null) {
+            const num = Number(m[1]);
+            if (num >= 1 && num <= maxQ) {
+              matches.push({ num, start: m.index + m[0].length, headerStart: m.index });
+            }
+          }
+          for (let i = 0; i < matches.length; i++) {
+            const cur = matches[i];
+            const end = i + 1 < matches.length ? matches[i + 1].headerStart : text.length;
+            const snippet = text.slice(cur.start, end).trim().replace(/\s+/g, ' ').slice(0, 900);
+            if (snippet) map[cur.num] = snippet;
+          }
+          return map;
+        }
+
+        // Upload Commented Resolution PDF / TXT
+        document.getElementById('inputResPdf').addEventListener('change', async e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            let extracted = '';
+            if (file.name.toLowerCase().endsWith('.txt')) {
+              extracted = await file.text();
+            } else if (typeof pdfjsLib !== 'undefined') {
+              const buf = await file.arrayBuffer();
+              const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+              for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const tc = await page.getTextContent();
+                extracted += tc.items.map(it => it.str).join(' ') + '\n';
+              }
+            }
+            const parsed = parseResolutionsText(extracted, examState.questionCount);
+            const count = Object.keys(parsed).length;
+            if (count === 0) {
+              showToast('Não encontrei blocos "Questão X" no arquivo. Você pode editar manualmente cada erro.');
+            } else {
+              examState.resolutionsMap = { ...examState.resolutionsMap, ...parsed };
+              examState.gradedItems.forEach(item => {
+                if (item.result !== 'acerto' && parsed[item.qNum]) {
+                  item.resolution = parsed[item.qNum];
+                }
+              });
+              renderGradedReviewTable();
+              showToast(`${count} resoluções extraídas e vinculadas aos seus erros!`);
+            }
+          } catch (err) {
+            showToast('Erro ao ler o PDF de resoluções.');
+          }
+          e.target.value = '';
+        });
+
+        // Shared Resolution Modal state
+        let resModalContext = null; // { mode: 'entry'|'graded', idOrIdx }
+
+        function openResolutionModal(mode, idOrIdx, title, subtitle, currentText) {
+          resModalContext = { mode, idOrIdx };
+          document.getElementById('resModalTitle').textContent = title;
+          document.getElementById('resModalSubtitle').textContent = subtitle;
+          document.getElementById('resModalTextarea').value = currentText || '';
+          document.getElementById('resolutionModal').classList.remove('hidden');
+        }
+
+        function closeResolutionModal() {
+          resModalContext = null;
+          document.getElementById('resolutionModal').classList.add('hidden');
+        }
+
+        document.getElementById('btnCloseResModal').addEventListener('click', closeResolutionModal);
+        document.getElementById('btnCancelResModal').addEventListener('click', closeResolutionModal);
+        document.getElementById('btnSaveResModal').addEventListener('click', () => {
+          if (!resModalContext) return;
+          const text = document.getElementById('resModalTextarea').value.trim();
+          if (resModalContext.mode === 'entry') {
+            const item = state.entries.find(x => x.id === resModalContext.idOrIdx);
+            if (item) {
+              item.resolution = text;
+              saveState();
+              renderErrors();
+              showToast('Resolução salva no Caderno de Erros!');
+            }
+          } else if (resModalContext.mode === 'graded') {
+            const item = examState.gradedItems[resModalContext.idOrIdx];
+            if (item) {
+              item.resolution = text;
+              renderGradedReviewTable();
+              showToast(`Resolução da Q#${item.qNum} atualizada!`);
+            }
+          }
+          closeResolutionModal();
+        });
+
+        // Click "Ver / Editar" resolution inside Graded Review Table
+        document.getElementById('gradedReviewBody').addEventListener('click', e => {
+          const btn = e.target.closest('[data-grade-res]');
+          if (!btn) return;
+          const idx = Number(btn.dataset.gradeRes);
+          const item = examState.gradedItems[idx];
+          if (!item) return;
+          openResolutionModal(
+            'graded',
+            idx,
+            `Resolução — Questão #${item.qNum} (${item.subject})`,
+            `Sua resposta: ${item.userAns || 'Em branco'} · Gabarito: ${item.keyAns} · Tag: ${item.subtopic}`,
+            item.resolution
+          );
+        });
+
+        // Click "Editar / + Adicionar resolução" inside Error Notebook
+        document.getElementById('errorsGrid').addEventListener('click', e => {
+          const btn = e.target.closest('[data-edit-res]');
+          if (!btn) return;
+          const id = btn.dataset.editRes;
+          const item = state.entries.find(x => x.id === id);
+          if (!item) return;
+          openResolutionModal(
+            'entry',
+            id,
+            `Resolução — ${item.examName} · Q#${item.questionNumber}`,
+            `${item.subject} · ${item.subtopic}`,
+            item.resolution
+          );
+        });
+
+        // Import Graded Items directly to Analytics & Error Notebook
+        document.getElementById('btnImportGradedToAnalytics').addEventListener('click', () => {
+          if (examState.gradedItems.length === 0) return;
+          const examName = document.getElementById('examRoomName').value.trim() || 'Prova UFU';
+          const today = todayISO();
+
+          examState.gradedItems.forEach(item => {
+            const subtopic = (item.subtopic || 'Geral').trim();
+            state.entries.push({
+              id: `ex_${Date.now()}_${item.qNum}_${Math.random().toString(36).slice(2, 5)}`,
+              examName,
+              date: today,
+              questionNumber: item.qNum,
+              subject: item.subject,
+              subtopic,
+              result: item.result,
+              errorCause: item.result === 'acerto' ? null : (item.errorCause || 'conteudo'),
+              note: item.result === 'acerto' ? '' : `Marcada: ${item.userAns || 'Em branco'} | Gabarito: ${item.keyAns}`,
+              resolution: item.result === 'acerto' ? '' : (item.resolution || ''),
+              reviewStage: item.result === 'acerto' ? 2 : 0,
+              nextReviewDate: item.result === 'acerto' ? null : addDaysISO(REVIEW_INTERVALS[0]),
+              mastered: item.result === 'acerto'
+            });
+          });
+
+          if (state.isDemoMode) state.isDemoMode = false;
+          saveState();
+          renderAll();
+          showToast(`${examState.gradedItems.length} questões enviadas para o Painel!`);
+          switchTab('dashboard');
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        updateCountdown();
+        initControls();
+        initExamRoomControls();
+        // Mobile/Tablet Exam Room switcher
+        const btnMobPdf = document.getElementById('btnMobileShowPdf');
+        const btnMobSheet = document.getElementById('btnMobileShowSheet');
+        const pdfCard = document.getElementById('examPdfCard');
+        const sheetCard = document.getElementById('examSheetCard');
+        let mobileExamPane = 'pdf';
+
+        function syncMobileExamPane() {
+          if (!pdfCard || !sheetCard) return;
+          if (window.innerWidth >= 1024) {
+            pdfCard.classList.remove('hidden');
+            sheetCard.classList.remove('hidden');
+            return;
+          }
+          pdfCard.classList.toggle('hidden', mobileExamPane !== 'pdf');
+          sheetCard.classList.toggle('hidden', mobileExamPane !== 'sheet');
+          if (btnMobPdf && btnMobSheet) {
+            btnMobPdf.className = mobileExamPane === 'pdf'
+              ? 'py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition'
+              : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 transition';
+            btnMobSheet.className = mobileExamPane === 'sheet'
+              ? 'py-2 px-3 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition'
+              : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 transition';
+          }
+        }
+        if (btnMobPdf) btnMobPdf.addEventListener('click', () => { mobileExamPane = 'pdf'; syncMobileExamPane(); });
+        if (btnMobSheet) btnMobSheet.addEventListener('click', () => { mobileExamPane = 'sheet'; syncMobileExamPane(); });
+        window.addEventListener('resize', syncMobileExamPane);
+        syncMobileExamPane();
+
+        // Attach inline Web App Manifest for home-screen installation
+        try {
+          const manifest = {
+            name: 'UFU Med Analytics',
+            short_name: 'UFU Med',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#f8fafc',
+            theme_color: '#4f46e5'
+          };
+          const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const mLink = document.createElement('link');
+          mLink.rel = 'manifest';
+          mLink.href = URL.createObjectURL(mBlob);
+          document.head.appendChild(mLink);
+        } catch (err) {
+          // ignore if blocked
+        }
+
+        renderAll();
+        lucide.createIcons();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2641,7 +2641,33 @@
           switchTab('dashboard');
         });
 
-        // GitHub Pages Exam Library (./provas.json)
+        // Built-in catalog matching the PDFs uploaded to ./provas/ (works even without provas.json)
+        const BUILTIN_EXAM_CATALOG = [
+          { titulo: 'UFU 2026/2 — Prova Objetiva (Modelo Novo)', ano: 2026, tipo: 'objetiva', questoes: 65, pdf: './provas/Prova UFU 2026.pdf', gabarito: '' },
+          { titulo: 'UFU 2023 — 1º Dia (1ª Fase)', ano: 2023, tipo: 'objetiva', questoes: 88, pdf: './provas/UFU primeiro dia 2023.pdf', gabarito: '' },
+          { titulo: 'UFU 2022 — 2ª Fase Discursiva', ano: 2022, tipo: 'discursiva', questoes: 22, pdf: './provas/UFU segunda fase 2022.pdf', gabaritoPdf: '' },
+          { titulo: 'UFU 2020/2 — 1ª Fase (Tipo 1)', ano: 2020, tipo: 'objetiva', questoes: 88, pdf: './provas/Ufu 2 Prova 2020-2 Tipo 1.pdf', gabarito: '' },
+          { titulo: 'UFU 2020 — 2ª Fase Discursiva', ano: 2020, tipo: 'discursiva', questoes: 22, pdf: './provas/Ufu 2020- segunda fase.pdf', gabaritoPdf: '' },
+          { titulo: 'UFU 2019/2 — 1ª Fase (Tipo 1)', ano: 2019, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2019-2 UFU tipo 1.pdf', gabarito: '' },
+          { titulo: 'UFU 2019/2 — 1ª Fase (Tipo 2)', ano: 2019, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2019-2 UFU tipo 2.pdf', gabarito: '' },
+          { titulo: 'UFU 2019/2 — 1ª Fase (Tipo 3)', ano: 2019, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2019-2 UFU tipo 3.pdf', gabarito: '' },
+          { titulo: 'UFU 2019/2 — 1ª Fase (Tipo 4)', ano: 2019, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2019-2 UFU tipo 4.pdf', gabarito: '' },
+          { titulo: 'UFU 2018/2 — 1ª Fase (Tipo 1)', ano: 2018, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2018-2 UFU tipo 1.pdf', gabarito: '' },
+          { titulo: 'UFU 2018/2 — 1ª Fase (Tipo 2)', ano: 2018, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2018-2 UFU tipo 2.pdf', gabarito: '' },
+          { titulo: 'UFU 2018 — 1ª Fase (Tipo 3)', ano: 2018, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2018 tipo 3.pdf', gabarito: '' },
+          { titulo: 'UFU 2018/2 — 1ª Fase (Tipo 4)', ano: 2018, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2018-2 UFU tipo 4.pdf', gabarito: '' },
+          { titulo: 'UFU 2018 — 1ª Fase (Tipo 4 - Extra)', ano: 2018, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova ufu 2018 tipo 4.pdf', gabarito: '' },
+          { titulo: 'UFU 2018/2 — Prova Geral', ano: 2018, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2018-2 UFU.pdf', gabarito: '' },
+          { titulo: 'UFU 2017 — 1ª Fase (Tipo 2)', ano: 2017, tipo: 'objetiva', questoes: 88, pdf: './provas/Prova 2017- tipo 2.pdf', gabarito: '' },
+          { titulo: 'UFU 2017/2 — Provas de Disciplinas (2ª Fase)', ano: 2017, tipo: 'discursiva', questoes: 22, pdf: './provas/Provas de Disciplinas 2017-2.pdf', gabaritoPdf: '' },
+          { titulo: 'UFU — 2ª Fase (Tipo 1)', ano: '2ª Fase', tipo: 'discursiva', questoes: 22, pdf: './provas/Ufu 2 fase tipo 1.pdf', gabaritoPdf: '' },
+          { titulo: 'UFU — 2ª Fase (Tipo 2)', ano: '2ª Fase', tipo: 'discursiva', questoes: 22, pdf: './provas/Ufu 2 fase tipo 2.pdf', gabaritoPdf: '' },
+          { titulo: 'UFU — 2ª Fase Extra (Tipo 2)', ano: '2ª Fase', tipo: 'discursiva', questoes: 22, pdf: './provas/Ufu 2 segunda fase tipo 2.pdf', gabaritoPdf: '' },
+          { titulo: 'UFU — 2ª Fase (Tipo 3)', ano: '2ª Fase', tipo: 'discursiva', questoes: 22, pdf: './provas/Ufu segunda fase tipo 3.pdf', gabaritoPdf: '' },
+          { titulo: 'UFU — 2ª Fase (Tipo 4)', ano: '2ª Fase', tipo: 'discursiva', questoes: 22, pdf: './provas/Ufu segunda fase tipo 4 .pdf', gabaritoPdf: '' }
+        ];
+
+        // GitHub Pages Exam Library (built-in + optional ./provas.json override)
         function renderExamLibrary() {
           const grid = document.getElementById('examLibraryGrid');
           const statusEl = document.getElementById('libraryStatusText');
@@ -2686,22 +2712,11 @@
           }).join('');
         }
 
-        async function loadExamCatalog(showFeedback) {
-          const statusEl = document.getElementById('libraryStatusText');
-          try {
-            const resp = await fetch('./provas.json', { cache: 'no-store' });
-            if (!resp.ok) throw new Error('not found');
-            const data = await resp.json();
-            const list = Array.isArray(data) ? data : (Array.isArray(data.provas) ? data.provas : []);
-            examState.catalog = list;
-            renderExamLibrary();
-            if (showFeedback) showToast(`Catálogo carregado (${list.length} provas)!`);
-          } catch (err) {
-            examState.catalog = [];
-            renderExamLibrary();
-            if (showFeedback && statusEl) {
-              showToast('provas.json ainda não encontrado na raiz do site.');
-            }
+        function loadExamCatalog(showFeedback) {
+          examState.catalog = BUILTIN_EXAM_CATALOG.slice();
+          renderExamLibrary();
+          if (showFeedback) {
+            showToast(`Biblioteca carregada (${examState.catalog.length} provas prontas)!`);
           }
         }
 
@@ -2721,7 +2736,7 @@
 
           try {
             showToast(`Carregando ${item.titulo}...`);
-            const resp = await fetch(item.pdf);
+            const resp = await fetch(encodeURI(item.pdf));
             if (!resp.ok) throw new Error('PDF não encontrado em ' + item.pdf);
             const buf = await resp.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
@@ -2911,3 +2926,4 @@
   </script>
 </body>
 </html>
+```

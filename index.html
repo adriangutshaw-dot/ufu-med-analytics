@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -520,6 +521,36 @@
 
     <!-- VIEW 5: EXAM ROOM (PDF VIEWER + INTERACTIVE ANSWER SHEET) -->
     <section id="view-exam" class="hidden space-y-4 animate-in">
+      <!-- GitHub Pages Exam Library (reads ./provas.json) -->
+      <div class="card-surface p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+              <i data-lucide="library" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Biblioteca de Provas (GitHub Pages)</h2>
+              <p id="libraryStatusText" class="text-[11px] text-slate-500">Procurando catálogo ./provas.json no repositório...</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="libTypeFilter" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-700">
+              <option value="all">Todas as fases</option>
+              <option value="objetiva">1ª Fase (Objetiva)</option>
+              <option value="discursiva">2ª Fase (Discursiva)</option>
+            </select>
+            <button id="btnDownloadCatalogTemplate" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition">
+              <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+              <span>Baixar provas.json modelo</span>
+            </button>
+            <button id="btnReloadCatalog" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Recarregar</span>
+            </button>
+          </div>
+        </div>
+        <div id="examLibraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
       <!-- Top Control Bar -->
       <div class="card-surface p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
@@ -534,6 +565,7 @@
           <select id="examRoomCount" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-slate-700 font-medium">
             <option value="65" selected>65 questões (UFU 2026+)</option>
             <option value="88">88 questões (UFU até 2025)</option>
+            <option value="22">22 questões (2ª Fase Discursiva)</option>
             <option value="15">15 questões (Mini-bloco)</option>
             <option value="5">5 questões (Teste rápido)</option>
           </select>
@@ -607,14 +639,29 @@
 
         <!-- Right: Interactive Answer Sheet + Grader -->
         <div id="examSheetCard" class="card-surface lg:col-span-5 overflow-hidden flex flex-col">
-          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Cartão-Resposta Interativo</h2>
-              <p id="examProgressText" class="text-[11px] text-slate-500">0 de 65 respondidas · Marque "?" se chutou</p>
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 id="sheetModeTitle" class="text-sm font-bold text-slate-900">Cartão-Resposta Interativo</h2>
+                <p id="examProgressText" class="text-[11px] text-slate-500">0 de 65 respondidas · Marque "?" se chutou</p>
+              </div>
+              <button id="btnOpenGrader" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                Corrigir Prova
+              </button>
+              <button id="btnSendDiscursive" type="button" class="hidden px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                Enviar Discursiva
+              </button>
             </div>
-            <button id="btnOpenGrader" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
-              Corrigir Prova
-            </button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5">
+                <button id="btnModeObj" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-indigo-700 shadow-xs transition">Objetiva (A–D)</button>
+                <button id="btnModeDisc" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 transition">Discursiva (2ª Fase)</button>
+              </div>
+              <a id="linkDiscursiveKeyPdf" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:underline">
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+                <span>Abrir Padrão de Resposta</span>
+              </a>
+            </div>
           </div>
 
           <div id="answerSheetList" class="p-3 space-y-1.5 max-h-[620px] overflow-y-auto"></div>
@@ -1828,7 +1875,11 @@
         timerRunning: false,
         timerInterval: null,
         gradedItems: [], // [{ qNum, userAns, keyAns, result, subject, subtopic, errorCause, resolution }]
-        resolutionsMap: {} // { qNum: string }
+        resolutionsMap: {}, // { qNum: string }
+        mode: 'objetiva',   // 'objetiva' | 'discursiva'
+        discursiveEval: {}, // { qNum: { status: 'acerto'|'chute'|'erro', subject, subtopic, note } }
+        discursiveKeyUrl: '',
+        catalog: []         // loaded from ./provas.json
       };
 
       const SAMPLE_MINI_QUESTIONS = [
@@ -1914,9 +1965,83 @@
         document.getElementById('btnPdfNext').disabled = examState.currentPage >= examState.totalPages;
       }
 
+      function defaultDiscursiveSubject(qNum, total) {
+        const idx = Math.min(SUBJECTS.length - 1, Math.floor(((qNum - 1) / Math.max(1, total)) * SUBJECTS.length));
+        return SUBJECTS[idx].name;
+      }
+
+      function setExamMode(mode) {
+        examState.mode = mode === 'discursiva' ? 'discursiva' : 'objetiva';
+        const isDisc = examState.mode === 'discursiva';
+        document.getElementById('sheetModeTitle').textContent = isDisc
+          ? 'Treino Discursivo (2ª Fase)'
+          : 'Cartão-Resposta Interativo';
+        document.getElementById('btnOpenGrader').classList.toggle('hidden', isDisc);
+        document.getElementById('btnSendDiscursive').classList.toggle('hidden', !isDisc);
+        document.getElementById('btnModeObj').className = !isDisc
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-indigo-700 shadow-xs transition'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 transition';
+        document.getElementById('btnModeDisc').className = isDisc
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-indigo-700 shadow-xs transition'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 transition';
+
+        const keyLink = document.getElementById('linkDiscursiveKeyPdf');
+        if (isDisc && examState.discursiveKeyUrl) {
+          keyLink.href = examState.discursiveKeyUrl;
+          keyLink.classList.remove('hidden');
+        } else {
+          keyLink.classList.add('hidden');
+        }
+        renderAnswerSheet();
+      }
+
       function renderAnswerSheet() {
         const container = document.getElementById('answerSheetList');
         const count = examState.questionCount;
+
+        if (examState.mode === 'discursiva') {
+          const evaluated = Object.keys(examState.discursiveEval).filter(k => Number(k) <= count && examState.discursiveEval[k] && examState.discursiveEval[k].status).length;
+          document.getElementById('examProgressText').textContent = `${evaluated} de ${count} avaliadas · Autoavaliação (2ª Fase)`;
+
+          const rows = [];
+          for (let q = 1; q <= count; q++) {
+            const cur = examState.discursiveEval[q] || {
+              status: '',
+              subject: defaultDiscursiveSubject(q, count),
+              subtopic: '',
+              note: ''
+            };
+            const st = cur.status;
+            const subjOpts = SUBJECTS.map(s => `<option value="${escapeHtml(s.name)}" ${s.name === cur.subject ? 'selected' : ''}>${escapeHtml(s.name)} (P${s.peso})</option>`).join('');
+
+            rows.push(`
+              <div class="p-2.5 rounded-xl border ${st === 'erro' ? 'bg-rose-50/50 border-rose-200' : (st === 'chute' ? 'bg-amber-50/50 border-amber-200' : (st === 'acerto' ? 'bg-emerald-50/40 border-emerald-200' : 'bg-white border-slate-200'))} space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-800">Q${String(q).padStart(2, '0')}</span>
+                    <select data-disc-subj="${q}" class="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-[11px] font-medium text-slate-700">
+                      ${subjOpts}
+                    </select>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-disc-q="${q}" data-disc-status="acerto" class="px-2 py-1 rounded-md text-[11px] font-bold border transition ${st === 'acerto' ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-emerald-50'}">Dominei</button>
+                    <button type="button" data-disc-q="${q}" data-disc-status="chute" class="px-2 py-1 rounded-md text-[11px] font-bold border transition ${st === 'chute' ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-amber-50'}">Parcial</button>
+                    <button type="button" data-disc-q="${q}" data-disc-status="erro" class="px-2 py-1 rounded-md text-[11px] font-bold border transition ${st === 'erro' ? 'bg-rose-600 border-rose-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-rose-50'}">Errei</button>
+                  </div>
+                </div>
+                ${st ? `
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <input type="text" data-disc-topic="${q}" value="${escapeHtml(cur.subtopic)}" placeholder="Subtópico (ex.: Genética)" class="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px]" />
+                    <input type="text" data-disc-note="${q}" value="${escapeHtml(cur.note)}" placeholder="O que faltou na resposta?" class="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px]" />
+                  </div>
+                ` : ''}
+              </div>
+            `);
+          }
+          container.innerHTML = rows.join('');
+          return;
+        }
+
         const answered = Object.keys(examState.answers).filter(k => Number(k) <= count && examState.answers[k]).length;
         document.getElementById('examProgressText').textContent = `${answered} de ${count} respondidas · Marque "?" se chutou`;
 
@@ -2425,6 +2550,272 @@
             item.resolution
           );
         });
+
+        // Mode switcher (Objetiva vs Discursiva)
+        document.getElementById('btnModeObj').addEventListener('click', () => setExamMode('objetiva'));
+        document.getElementById('btnModeDisc').addEventListener('click', () => {
+          if (examState.questionCount === 65 || examState.questionCount === 88) {
+            examState.questionCount = 22;
+            document.getElementById('examRoomCount').value = '22';
+          }
+          setExamMode('discursiva');
+        });
+
+        // Delegated Discursive controls inside #answerSheetList
+        document.getElementById('answerSheetList').addEventListener('click', e => {
+          const discBtn = e.target.closest('[data-disc-status]');
+          if (!discBtn) return;
+          const q = Number(discBtn.dataset.discQ);
+          const st = discBtn.dataset.discStatus;
+          const cur = examState.discursiveEval[q] || {
+            status: '',
+            subject: defaultDiscursiveSubject(q, examState.questionCount),
+            subtopic: '',
+            note: ''
+          };
+          cur.status = cur.status === st ? '' : st;
+          examState.discursiveEval[q] = cur;
+          renderAnswerSheet();
+        });
+        document.getElementById('answerSheetList').addEventListener('change', e => {
+          const subjSel = e.target.closest('[data-disc-subj]');
+          if (!subjSel) return;
+          const q = Number(subjSel.dataset.discSubj);
+          const cur = examState.discursiveEval[q] || { status: '', subject: subjSel.value, subtopic: '', note: '' };
+          cur.subject = subjSel.value;
+          examState.discursiveEval[q] = cur;
+        });
+        document.getElementById('answerSheetList').addEventListener('input', e => {
+          const topicInp = e.target.closest('[data-disc-topic]');
+          const noteInp = e.target.closest('[data-disc-note]');
+          if (topicInp) {
+            const q = Number(topicInp.dataset.discTopic);
+            const cur = examState.discursiveEval[q] || { status: '', subject: defaultDiscursiveSubject(q, examState.questionCount), subtopic: '', note: '' };
+            cur.subtopic = topicInp.value;
+            examState.discursiveEval[q] = cur;
+          } else if (noteInp) {
+            const q = Number(noteInp.dataset.discNote);
+            const cur = examState.discursiveEval[q] || { status: '', subject: defaultDiscursiveSubject(q, examState.questionCount), subtopic: '', note: '' };
+            cur.note = noteInp.value;
+            examState.discursiveEval[q] = cur;
+          }
+        });
+
+        // Send Discursive evaluation to Dashboard & Error Notebook
+        document.getElementById('btnSendDiscursive').addEventListener('click', () => {
+          const examName = document.getElementById('examRoomName').value.trim() || 'UFU 2ª Fase Discursiva';
+          const today = todayISO();
+          const items = Object.entries(examState.discursiveEval)
+            .filter(([k, v]) => Number(k) <= examState.questionCount && v && v.status)
+            .sort((a, b) => Number(a[0]) - Number(b[0]));
+
+          if (items.length === 0) {
+            showToast('Avalie pelo menos uma questão (Dominei / Parcial / Errei) antes de enviar.');
+            return;
+          }
+
+          items.forEach(([qStr, v]) => {
+            const qNum = Number(qStr);
+            const subtopic = (v.subtopic || (SUBJECT_MAP[v.subject]?.suggestions[0]) || 'Discursiva').trim();
+            state.entries.push({
+              id: `disc_${Date.now()}_${qNum}_${Math.random().toString(36).slice(2, 5)}`,
+              examName: `${examName} (Discursiva)`,
+              date: today,
+              questionNumber: qNum,
+              subject: v.subject,
+              subtopic,
+              result: v.status,
+              errorCause: v.status === 'acerto' ? null : 'conteudo',
+              note: v.note || (v.status === 'chute' ? 'Acerto parcial na discursiva' : ''),
+              resolution: v.note || '',
+              reviewStage: v.status === 'acerto' ? 2 : 0,
+              nextReviewDate: v.status === 'acerto' ? null : addDaysISO(REVIEW_INTERVALS[0]),
+              mastered: v.status === 'acerto'
+            });
+          });
+
+          if (state.isDemoMode) state.isDemoMode = false;
+          saveState();
+          renderAll();
+          showToast(`${items.length} questões discursivas enviadas para o Painel!`);
+          switchTab('dashboard');
+        });
+
+        // GitHub Pages Exam Library (./provas.json)
+        function renderExamLibrary() {
+          const grid = document.getElementById('examLibraryGrid');
+          const statusEl = document.getElementById('libraryStatusText');
+          const filter = document.getElementById('libTypeFilter').value;
+
+          if (!examState.catalog || examState.catalog.length === 0) {
+            statusEl.textContent = 'Nenhum ./provas.json detectado ainda — clique em "Baixar provas.json modelo" e suba com a pasta /provas/ no GitHub.';
+            grid.innerHTML = '';
+            return;
+          }
+
+          const filtered = filter === 'all'
+            ? examState.catalog
+            : examState.catalog.filter(item => item.tipo === filter);
+
+          statusEl.textContent = `${examState.catalog.length} ${examState.catalog.length === 1 ? 'prova disponível' : 'provas disponíveis'} no repositório — clique para abrir direto no leitor.`;
+
+          if (filtered.length === 0) {
+            grid.innerHTML = '<div class="text-xs text-slate-500 col-span-full py-2">Nenhuma prova encontrada para esse filtro.</div>';
+            return;
+          }
+
+          grid.innerHTML = filtered.map((item, idx) => {
+            const origIdx = examState.catalog.indexOf(item);
+            const isDisc = item.tipo === 'discursiva';
+            return `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.titulo)}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isDisc ? 'bg-violet-100 text-violet-800' : 'bg-indigo-100 text-indigo-800'}">
+                      ${isDisc ? '2ª Fase' : '1ª Fase'}
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.ano)} · ${item.questoes || (isDisc ? 22 : 65)} questões</div>
+                </div>
+                <button type="button" data-open-catalog="${origIdx}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition">
+                  Abrir
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        async function loadExamCatalog(showFeedback) {
+          const statusEl = document.getElementById('libraryStatusText');
+          try {
+            const resp = await fetch('./provas.json', { cache: 'no-store' });
+            if (!resp.ok) throw new Error('not found');
+            const data = await resp.json();
+            const list = Array.isArray(data) ? data : (Array.isArray(data.provas) ? data.provas : []);
+            examState.catalog = list;
+            renderExamLibrary();
+            if (showFeedback) showToast(`Catálogo carregado (${list.length} provas)!`);
+          } catch (err) {
+            examState.catalog = [];
+            renderExamLibrary();
+            if (showFeedback && statusEl) {
+              showToast('provas.json ainda não encontrado na raiz do site.');
+            }
+          }
+        }
+
+        document.getElementById('libTypeFilter').addEventListener('change', renderExamLibrary);
+        document.getElementById('btnReloadCatalog').addEventListener('click', () => loadExamCatalog(true));
+
+        // 1-click open PDF from GitHub Pages ./provas/
+        document.getElementById('examLibraryGrid').addEventListener('click', async e => {
+          const btn = e.target.closest('[data-open-catalog]');
+          if (!btn) return;
+          const item = examState.catalog[Number(btn.dataset.openCatalog)];
+          if (!item || !item.pdf) return;
+          if (typeof pdfjsLib === 'undefined') {
+            showToast('Biblioteca de PDF indisponível.');
+            return;
+          }
+
+          try {
+            showToast(`Carregando ${item.titulo}...`);
+            const resp = await fetch(item.pdf);
+            if (!resp.ok) throw new Error('PDF não encontrado em ' + item.pdf);
+            const buf = await resp.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+
+            examState.pdfDoc = pdf;
+            examState.totalPages = pdf.numPages;
+            examState.currentPage = 1;
+            examState.answers = {};
+            examState.guesses = {};
+            examState.discursiveEval = {};
+            examState.questionCount = Number(item.questoes) || (item.tipo === 'discursiva' ? 22 : 65);
+            examState.discursiveKeyUrl = item.gabaritoPdf || '';
+
+            document.getElementById('examRoomName').value = item.titulo;
+            const countSel = document.getElementById('examRoomCount');
+            if ([65, 88, 22, 15, 5].includes(examState.questionCount)) {
+              countSel.value = String(examState.questionCount);
+            }
+            document.getElementById('pdfFileName').textContent = item.titulo;
+            document.getElementById('pdfEmptyState').classList.add('hidden');
+            document.getElementById('sampleExamPreview').classList.add('hidden');
+            document.getElementById('pdfCanvas').classList.remove('hidden');
+
+            if (item.gabarito && item.tipo !== 'discursiva') {
+              document.getElementById('gabaritoInput').value = item.gabarito;
+            }
+
+            setExamMode(item.tipo === 'discursiva' ? 'discursiva' : 'objetiva');
+            await renderPdfPage(1);
+            showToast(`${item.titulo} aberta (${pdf.numPages} páginas)!`);
+          } catch (err) {
+            showToast(`Não encontrei o PDF em "${item.pdf}". Verifique o nome na pasta /provas/.`);
+          }
+        });
+
+        // Download ready-to-edit provas.json template
+        document.getElementById('btnDownloadCatalogTemplate').addEventListener('click', () => {
+          const template = {
+            provas: [
+              {
+                titulo: 'UFU 2026/2 — Prova Objetiva (Modelo Novo)',
+                ano: 2026,
+                tipo: 'objetiva',
+                questoes: 65,
+                pdf: './provas/ufu-2026-2-objetiva.pdf',
+                gabarito: '1-A 2-B 3-C'
+              },
+              {
+                titulo: 'UFU 2025/2 — 1ª Fase Objetiva',
+                ano: 2025,
+                tipo: 'objetiva',
+                questoes: 88,
+                pdf: './provas/ufu-2025-2-fase1.pdf',
+                gabarito: ''
+              },
+              {
+                titulo: 'UFU 2025/2 — 2ª Fase Discursiva',
+                ano: 2025,
+                tipo: 'discursiva',
+                questoes: 22,
+                pdf: './provas/ufu-2025-2-fase2-discursiva.pdf',
+                gabaritoPdf: './provas/ufu-2025-2-fase2-gabarito-biologia.pdf'
+              },
+              {
+                titulo: 'UFU 2024/2 — 1ª Fase Objetiva',
+                ano: 2024,
+                tipo: 'objetiva',
+                questoes: 88,
+                pdf: './provas/ufu-2024-2-fase1.pdf',
+                gabarito: ''
+              },
+              {
+                titulo: 'UFU 2024/2 — 2ª Fase Discursiva',
+                ano: 2024,
+                tipo: 'discursiva',
+                questoes: 22,
+                pdf: './provas/ufu-2024-2-fase2-discursiva.pdf',
+                gabaritoPdf: ''
+              }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'provas.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Arquivo provas.json modelo baixado!');
+        });
+
+        loadExamCatalog(false);
 
         // Import Graded Items directly to Analytics & Error Notebook
         document.getElementById('btnImportGradedToAnalytics').addEventListener('click', () => {

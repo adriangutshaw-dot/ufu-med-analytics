@@ -1,1 +1,117 @@
-./provas/
+{
+  "provas": [
+    {
+      "titulo": "UFU 2026/2 — Prova Objetiva (Modelo Novo)",
+      "ano": 2026,
+      "tipo": "objetiva",
+      "questoes": 65,
+      "pdf": "./provas/ufu-2026-2-objetiva.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2025/2 — 1ª Fase Objetiva",
+      "ano": 2025,
+      "tipo": "objetiva",
+      "questoes": 88,
+      "pdf": "./provas/ufu-2025-2-fase1.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2025/2 — 2ª Fase Discursiva",
+      "ano": 2025,
+      "tipo": "discursiva",
+      "questoes": 22,
+      "pdf": "./provas/ufu-2025-2-fase2-discursiva.pdf",
+      "gabaritoPdf": ""
+    },
+    {
+      "titulo": "UFU 2024/2 — 1ª Fase Objetiva",
+      "ano": 2024,
+      "tipo": "objetiva",
+      "questoes": 88,
+      "pdf": "./provas/ufu-2024-2-fase1.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2024/2 — 2ª Fase Discursiva",
+      "ano": 2024,
+      "tipo": "discursiva",
+      "questoes": 22,
+      "pdf": "./provas/ufu-2024-2-fase2-discursiva.pdf",
+      "gabaritoPdf": ""
+    },
+    {
+      "titulo": "UFU 2023/2 — 1ª Fase Objetiva",
+      "ano": 2023,
+      "tipo": "objetiva",
+      "questoes": 88,
+      "pdf": "./provas/ufu-2023-2-fase1.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2023/2 — 2ª Fase Discursiva",
+      "ano": 2023,
+      "tipo": "discursiva",
+      "questoes": 22,
+      "pdf": "./provas/ufu-2023-2-fase2-discursiva.pdf",
+      "gabaritoPdf": ""
+    },
+    {
+      "titulo": "UFU 2022/2 — 1ª Fase Objetiva",
+      "ano": 2022,
+      "tipo": "objetiva",
+      "questoes": 88,
+      "pdf": "./provas/ufu-2022-2-fase1.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2022/2 — 2ª Fase Discursiva",
+      "ano": 2022,
+      "tipo": "discursiva",
+      "questoes": 22,
+      "pdf": "./provas/ufu-2022-2-fase2-discursiva.pdf",
+      "gabaritoPdf": ""
+    },
+    {
+      "titulo": "UFU 2021/2 — 1ª Fase Objetiva",
+      "ano": 2021,
+      "tipo": "objetiva",
+      "questoes": 88,
+      "pdf": "./provas/ufu-2021-2-fase1.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2021/2 — 2ª Fase Discursiva",
+      "ano": 2021,
+      "tipo": "discursiva",
+      "questoes": 22,
+      "pdf": "./provas/ufu-2021-2-fase2-discursiva.pdf",
+      "gabaritoPdf": ""
+    },
+    {
+      "titulo": "UFU 2020/2 — 1ª Fase Objetiva",
+      "ano": 2020,
+      "tipo": "objetiva",
+      "questoes": 88,
+      "pdf": "./provas/ufu-2020-2-fase1.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2020/2 — 2ª Fase Discursiva",
+      "ano": 2020,
+      "tipo": "discursiva",
+      "questoes": 22,
+      "pdf": "./provas/ufu-2020-2-fase2-discursiva.pdf",
+      "gabaritoPdf": ""
+    },
+    {
+      "titulo": "UFU 2019/2 — 1ª Fase Objetiva",
+      "ano": 2019,
+      "tipo": "objetiva",
+      "questoes": 88,
+      "pdf": "./provas/ufu-2019-2-fase1.pdf",
+      "gabarito": ""
+    },
+    {
+      "titulo": "UFU 2019/2 — 2ª Fase Discursiva",
+      "ano": 2019,

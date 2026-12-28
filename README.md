@@ -21,6 +21,9 @@ ler nomes e e-mails; se `EMAIL_INDEX_KEY` mudar, ninguém consegue entrar.
     python manage.py criar-usuario --admin    # pede a senha sem mostrá-la
     python manage.py trocar-senha
 
+Para liberar a tela `/cadastro`, defina `CODIGO_CONVITE` no `.env` (vazio = desligada).
+Contas criadas por ela nunca são de administrador.
+
 ## Executar
     flask --app wsgi run                                # desenvolvimento
     gunicorn -w 1 --threads 4 wsgi:app                  # produção (Linux)

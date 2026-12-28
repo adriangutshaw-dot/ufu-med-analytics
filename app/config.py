@@ -33,9 +33,14 @@ def carregar_config() -> dict:
     for chave in chaves:
         Fernet(chave)  # falha cedo se a chave for inválida
 
+    convite = os.getenv("CODIGO_CONVITE", "").strip()  # vazio = cadastro desligado
+    if convite and len(convite) < 8:
+        raise RuntimeError("CODIGO_CONVITE precisa de 8+ caracteres")
+
     producao = os.getenv("APP_ENV", "production").lower() != "development"
     return {
         "SECRET_KEY": secret,
+        "CODIGO_CONVITE": convite,
         "EMAIL_INDEX_KEY": indice,
         "FIELD_ENCRYPTION_KEYS": chaves,
         "DATABASE_PATH": _caminho("DATABASE_PATH", "instance/ufu.db"),

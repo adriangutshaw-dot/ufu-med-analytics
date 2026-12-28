@@ -10,6 +10,7 @@
   <main>
     <h1>UFU Med Analytics</h1>
     <p>Entre para acessar as provas e o seu painel.</p>
+    {% if criado %}<p class="ok" role="status">Conta criada. Agora é só entrar.</p>{% endif %}
     {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
     <form method="post" action="{{ url_for('auth.login') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
@@ -19,6 +20,7 @@
       <input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required>
       <button type="submit">Entrar</button>
     </form>
+    {% if cadastro_aberto %}<p>Não tem conta? <a href="{{ url_for('auth.cadastro') }}">Criar conta</a></p>{% endif %}
   </main>
 </body>
 </html>

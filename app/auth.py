@@ -1,9 +1,10 @@
 """Login e logout com sessão em cookie assinado."""
+import hmac
 import logging
 import time
 from collections import defaultdict, deque
 
-from flask import (Blueprint, current_app, g, redirect, render_template, request,
+from flask import (Blueprint, abort, current_app, g, redirect, render_template, request,
                    session, url_for)
 
 from .db import get_db
@@ -68,7 +69,43 @@ def login():
             log.warning("login recusado usuario_id=%s", usuario["id"] if usuario else None)
             # Mesma mensagem em todos os casos: não revela quais contas existem.
             erro, status = "E-mail ou senha inválidos, ou acesso temporariamente bloqueado.", 401
-    return render_template("login.html", erro=erro, csrf=token_csrf()), status
+    return render_template("login.html", erro=erro, csrf=token_csrf(),
+                           criado=request.args.get("criado") == "1",
+                           cadastro_aberto=bool(current_app.config["CODIGO_CONVITE"])), status
+
+
+@bp.route("/cadastro", methods=["GET", "POST"])
+def cadastro():
+    codigo_certo = current_app.config["CODIGO_CONVITE"]
+    if not codigo_certo:
+        abort(404)
+    if g.usuario is not None:
+        return redirect(url_for("main.inicio"))
+    erro, status = None, 200
+    nome = request.form.get("nome", "")[:100]
+    email = request.form.get("email", "").strip()[:254]
+    if request.method == "POST":
+        senha = request.form.get("senha", "")[:SENHA_MAX + 1]
+        convite = request.form.get("convite", "")[:200].strip()
+        if _excedeu_limite(request.remote_addr or "?"):
+            erro, status = "Muitas tentativas. Aguarde alguns minutos.", 429
+        elif not hmac.compare_digest(convite.encode(), codigo_certo.encode()):
+            erro, status = "Código de convite inválido.", 403
+        elif senha != request.form.get("confirmacao", "")[:SENHA_MAX + 1]:
+            erro, status = "As senhas não conferem.", 400
+        else:
+            db = get_db()
+            try:
+                if Usuarios.por_email(db, current_app.config, email):
+                    raise ValueError("Não foi possível criar a conta. Se já tem cadastro, faça login.")
+                # O papel é fixo: ninguém vira administrador pelo formulário.
+                uid = Usuarios.criar(db, current_app.config, email, nome, senha, "usuario")
+                log.info("cadastro ok usuario_id=%s", uid)
+                return redirect(url_for("auth.login", criado=1))
+            except ValueError as e:
+                erro, status = str(e), 400
+    return render_template("cadastro.html", erro=erro, nome=nome, email=email,
+                           csrf=token_csrf()), status
 
 
 @bp.post("/logout")

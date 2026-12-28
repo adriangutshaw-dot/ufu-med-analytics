@@ -121,3 +121,32 @@ def test_erro_interno_sem_stack_trace(app, monkeypatch):
     monkeypatch.setattr(Provas, "listar", quebra)
     r = c.get("/api/provas")
     assert r.status_code == 500 and "secreto" not in r.text
+
+
+def cadastrar(app, **mudancas):
+    app.config["CODIGO_CONVITE"] = "convite-de-teste"
+    c = app.test_client()
+    dados = {"nome": "Caio", "email": "caio@exemplo.com", "senha": SENHA, "confirmacao": SENHA,
+             "convite": "convite-de-teste", "csrf_token": csrf(c.get("/cadastro").text),
+             "papel": "admin", **mudancas}
+    return c.post("/cadastro", data=dados)
+
+
+def test_cadastro_desligado_sem_codigo(app):
+    app.config["CODIGO_CONVITE"] = ""
+    assert app.test_client().get("/cadastro").status_code == 404
+
+
+def test_cadastro_cria_usuario_comum(app):
+    assert cadastrar(app).status_code == 302
+    db = conectar(app.config["DATABASE_PATH"])
+    assert Usuarios.por_email(db, app.config, "caio@exemplo.com")["papel"] == "usuario"
+    db.close()
+    assert entrar(app, "caio@exemplo.com")[1].status_code == 302
+
+
+@pytest.mark.parametrize("mudancas,status", [
+    ({"convite": "errado"}, 403), ({"confirmacao": "outra"}, 400),
+    ({"senha": "123", "confirmacao": "123"}, 400), ({"email": "aluno@exemplo.com"}, 400)])
+def test_cadastro_recusado(app, mudancas, status):
+    assert cadastrar(app, **mudancas).status_code == status

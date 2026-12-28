@@ -6,7 +6,8 @@
       "tipo": "objetiva",
       "questoes": 65,
       "pdf": "./provas/Prova UFU 2026.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2026-2",
+      "gabaritoTipo": "tipo1"
     },
     {
       "titulo": "UFU 2023 — 1º Dia (1ª Fase)",
@@ -14,7 +15,8 @@
       "tipo": "objetiva",
       "questoes": 88,
       "pdf": "./provas/UFU primeiro dia 2023.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2023-2",
+      "gabaritoTipo": "tipo1"
     },
     {
       "titulo": "UFU 2022 — 2ª Fase Discursiva",
@@ -22,7 +24,7 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/UFU segunda fase 2022.pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2022-2"
     },
     {
       "titulo": "UFU 2020/2 — 1ª Fase (Tipo 1)",
@@ -30,7 +32,8 @@
       "tipo": "objetiva",
       "questoes": 88,
       "pdf": "./provas/Ufu 2 Prova 2020-2 Tipo 1.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2020-2",
+      "gabaritoTipo": "tipo1"
     },
     {
       "titulo": "UFU 2020 — 2ª Fase Discursiva",
@@ -38,95 +41,106 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/Ufu 2020- segunda fase.pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2020-2"
     },
     {
       "titulo": "UFU 2019/2 — 1ª Fase (Tipo 1)",
       "ano": 2019,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2019-2 UFU tipo 1.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2019-2-dia1",
+      "gabaritoTipo": "tipo1"
     },
     {
       "titulo": "UFU 2019/2 — 1ª Fase (Tipo 2)",
       "ano": 2019,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2019-2 UFU tipo 2.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2019-2-dia1",
+      "gabaritoTipo": "tipo2"
     },
     {
       "titulo": "UFU 2019/2 — 1ª Fase (Tipo 3)",
       "ano": 2019,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2019-2 UFU tipo 3.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2019-2-dia1",
+      "gabaritoTipo": "tipo3"
     },
     {
       "titulo": "UFU 2019/2 — 1ª Fase (Tipo 4)",
       "ano": 2019,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2019-2 UFU tipo 4.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2019-2-dia1",
+      "gabaritoTipo": "tipo4"
     },
     {
       "titulo": "UFU 2018/2 — 1ª Fase (Tipo 1)",
       "ano": 2018,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2018-2 UFU tipo 1.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2018-2-dia1",
+      "gabaritoTipo": "tipo1"
     },
     {
       "titulo": "UFU 2018/2 — 1ª Fase (Tipo 2)",
       "ano": 2018,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2018-2 UFU tipo 2.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2018-2-dia1",
+      "gabaritoTipo": "tipo2"
     },
     {
       "titulo": "UFU 2018 — 1ª Fase (Tipo 3)",
       "ano": 2018,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2018 tipo 3.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2018-2-dia1",
+      "gabaritoTipo": "tipo3"
     },
     {
       "titulo": "UFU 2018/2 — 1ª Fase (Tipo 4)",
       "ano": 2018,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2018-2 UFU tipo 4.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2018-2-dia1",
+      "gabaritoTipo": "tipo4"
     },
     {
       "titulo": "UFU 2018 — 1ª Fase (Tipo 4 - Extra)",
       "ano": 2018,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova ufu 2018 tipo 4.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2018-2-dia1",
+      "gabaritoTipo": "tipo4"
     },
     {
       "titulo": "UFU 2018/2 — Prova Geral",
       "ano": 2018,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 60,
       "pdf": "./provas/Prova 2018-2 UFU.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2018-2-dia1",
+      "gabaritoTipo": "tipo1"
     },
     {
       "titulo": "UFU 2017 — 1ª Fase (Tipo 2)",
       "ano": 2017,
       "tipo": "objetiva",
-      "questoes": 88,
+      "questoes": 77,
       "pdf": "./provas/Prova 2017- tipo 2.pdf",
-      "gabarito": ""
+      "gabaritoEdition": "2017-2",
+      "gabaritoTipo": "tipo2"
     },
     {
       "titulo": "UFU 2017/2 — Provas de Disciplinas (2ª Fase)",
@@ -134,7 +148,7 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/Provas de Disciplinas 2017-2.pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2017-2"
     },
     {
       "titulo": "UFU — 2ª Fase (Tipo 1)",
@@ -142,7 +156,7 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/Ufu 2 fase tipo 1.pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2025-2"
     },
     {
       "titulo": "UFU — 2ª Fase (Tipo 2)",
@@ -150,7 +164,7 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/Ufu 2 fase tipo 2.pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2025-2"
     },
     {
       "titulo": "UFU — 2ª Fase Extra (Tipo 2)",
@@ -158,7 +172,7 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/Ufu 2 segunda fase tipo 2.pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2025-2"
     },
     {
       "titulo": "UFU — 2ª Fase (Tipo 3)",
@@ -166,7 +180,7 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/Ufu segunda fase tipo 3.pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2025-2"
     },
     {
       "titulo": "UFU — 2ª Fase (Tipo 4)",
@@ -174,7 +188,7 @@
       "tipo": "discursiva",
       "questoes": 22,
       "pdf": "./provas/Ufu segunda fase tipo 4 .pdf",
-      "gabaritoPdf": ""
+      "gabaritoEdition": "2025-2"
     }
   ]
 }

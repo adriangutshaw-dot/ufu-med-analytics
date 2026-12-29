@@ -134,7 +134,13 @@ def cadastrar(app, **mudancas):
 
 def test_cadastro_desligado_sem_codigo(app):
     app.config["CODIGO_CONVITE"] = ""
-    assert app.test_client().get("/cadastro").status_code == 404
+    c = app.test_client()
+    pagina = c.get("/login").text
+    assert 'href="/cadastro"' in pagina
+    assert "fechado" in c.get("/cadastro").text
+    r = c.post("/cadastro", data={"csrf_token": csrf(pagina), "nome": "X", "email": "x@exemplo.com",
+                                  "senha": SENHA, "confirmacao": SENHA, "convite": ""})
+    assert r.status_code == 403
 
 
 def test_cadastro_cria_usuario_comum(app):

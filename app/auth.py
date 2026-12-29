@@ -4,7 +4,7 @@ import logging
 import time
 from collections import defaultdict, deque
 
-from flask import (Blueprint, abort, current_app, g, redirect, render_template, request,
+from flask import (Blueprint, current_app, g, redirect, render_template, request,
                    session, url_for)
 
 from .db import get_db
@@ -70,17 +70,16 @@ def login():
             # Mesma mensagem em todos os casos: não revela quais contas existem.
             erro, status = "E-mail ou senha inválidos, ou acesso temporariamente bloqueado.", 401
     return render_template("login.html", erro=erro, csrf=token_csrf(),
-                           criado=request.args.get("criado") == "1",
-                           cadastro_aberto=bool(current_app.config["CODIGO_CONVITE"])), status
+                           criado=request.args.get("criado") == "1"), status
 
 
 @bp.route("/cadastro", methods=["GET", "POST"])
 def cadastro():
     codigo_certo = current_app.config["CODIGO_CONVITE"]
-    if not codigo_certo:
-        abort(404)
     if g.usuario is not None:
         return redirect(url_for("main.inicio"))
+    if not codigo_certo:  # sem código configurado, ninguém cria conta
+        return render_template("cadastro.html", fechado=True), 403 if request.method == "POST" else 200
     erro, status = None, 200
     nome = request.form.get("nome", "")[:100]
     email = request.form.get("email", "").strip()[:254]

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} — UFU Med Analytics</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+  <script src="{{ url_for('static', filename='auth.js') }}" defer></script>
+</head>
+<body>
+  <div class="tela">
+    <aside class="boas-vindas">
+      <p class="marca">UFU Med Analytics</p>
+      <p class="chamada">Seu plantão de estudos começa aqui.</p>
+      <p class="apoio">Provas antigas, redações e o seu desempenho reunidos em um só lugar.</p>
+      <div class="cracha" aria-hidden="true">
+        <span class="presilha"></span>
+        <span class="iniciais" id="cracha-iniciais">+</span>
+        <span>
+          <strong id="cracha-nome">{% block cracha %}Futuro médico, futura médica{% endblock %}</strong>
+          <small>Estudante de Medicina</small>
+        </span>
+      </div>
+    </aside>
+    <main>
+      {% block conteudo %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

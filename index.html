@@ -870,7 +870,10 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'ufu_med_analytics_v1';
+      // Preenchidos pelo servidor Flask; vazios no GitHub Pages.
+      const USER_ID = document.querySelector('meta[name="ufu-user"]')?.content || '';
+      const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
+      const STORAGE_KEY = 'ufu_med_analytics_v1' + (USER_ID ? `_u${USER_ID}` : '');
 
       const SUBJECTS = [
         { name: 'Biologia', peso: 3, questoes: 5, suggestions: ['Citologia', 'Genética', 'Fisiologia Humana', 'Ecologia', 'Evolução', 'Botânica', 'Microbiologia'] },
@@ -1552,12 +1555,12 @@
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">${escapeHtml(es.genre)}</span>
               </div>
               <div class="text-[11px] text-slate-500">
-                Proposta ${es.scores.proposta}/20 · Gênero ${es.scores.genero}/20 · Coesão ${es.scores.coesao}/20 · Escrita ${es.scores.escrita}/12 · Leitura ${es.scores.leitura}/8
+                Proposta ${Number(es.scores.proposta)}/20 · Gênero ${Number(es.scores.genero)}/20 · Coesão ${Number(es.scores.coesao)}/20 · Escrita ${Number(es.scores.escrita)}/12 · Leitura ${Number(es.scores.leitura)}/8
               </div>
               ${es.note ? `<p class="text-xs text-slate-700 pt-0.5">${escapeHtml(es.note)}</p>` : ''}
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${es.total}/80</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${Number(es.total)}/80</span>
               <button type="button" data-delete-essay="${escapeHtml(es.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Excluir redação">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
@@ -2224,7 +2227,7 @@
           }
           try {
             const buf = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
             examState.pdfDoc = pdf;
             examState.totalPages = pdf.numPages;
             examState.currentPage = 1;
@@ -2369,7 +2372,7 @@
               extracted = await file.text();
             } else if (typeof pdfjsLib !== 'undefined') {
               const buf = await file.arrayBuffer();
-              const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+              const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
               for (let p = 1; p <= pdf.numPages; p++) {
                 const page = await pdf.getPage(p);
                 const tc = await page.getTextContent();
@@ -2499,7 +2502,7 @@
               extracted = await file.text();
             } else if (typeof pdfjsLib !== 'undefined') {
               const buf = await file.arrayBuffer();
-              const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+              const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
               for (let p = 1; p <= pdf.numPages; p++) {
                 const page = await pdf.getPage(p);
                 const tc = await page.getTextContent();
@@ -2876,8 +2879,20 @@
           }).join('');
         }
 
-        function loadExamCatalog(showFeedback) {
-          examState.catalog = BUILTIN_EXAM_CATALOG.slice();
+        async function loadExamCatalog(showFeedback) {
+          let catalog = BUILTIN_EXAM_CATALOG.slice();
+          if (USER_ID) {
+            try {
+              const resp = await fetch('/api/provas', { headers: { Accept: 'application/json' } });
+              if (resp.status === 401) { window.location.assign('/login'); return; }
+              if (!resp.ok) throw new Error('falha na API');
+              catalog = (await resp.json()).provas.filter(item => item.pdf);
+            } catch (err) {
+              showToast('Não foi possível carregar as provas do banco.');
+              catalog = [];
+            }
+          }
+          examState.catalog = catalog;
           renderExamLibrary();
           if (showFeedback) {
             showToast(`Biblioteca carregada (${examState.catalog.length} provas prontas)!`);
@@ -2903,7 +2918,7 @@
             const resp = await fetch(encodeURI(item.pdf));
             if (!resp.ok) throw new Error('PDF não encontrado em ' + item.pdf);
             const buf = await resp.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
 
             examState.pdfDoc = pdf;
             examState.totalPages = pdf.numPages;
@@ -3077,7 +3092,26 @@
         });
       }
 
+      function addLogoutButton() {
+        const anchor = document.getElementById('btnExportJson');
+        if (!CSRF_TOKEN || !anchor) return;
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = '/logout';
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = 'csrf_token';
+        token.value = CSRF_TOKEN;
+        const button = document.createElement('button');
+        button.type = 'submit';
+        button.textContent = 'Sair';
+        button.className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+        form.append(token, button);
+        anchor.parentElement.append(form);
+      }
+
       window.addEventListener('DOMContentLoaded', () => {
+        addLogoutButton();
         loadState();
         updateCountdown();
         initControls();

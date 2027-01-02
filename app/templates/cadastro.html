@@ -1,0 +1,34 @@
+{% extends "base_auth.html" %}
+{% block titulo %}Criar conta{% endblock %}
+{% block cracha %}Seu nome aqui{% endblock %}
+{% block conteudo %}
+  <h1>Criar conta</h1>
+  {% if fechado %}
+    <p class="erro" role="alert">O cadastro está fechado no momento. Peça a quem administra o site para liberar um código de convite.</p>
+  {% else %}
+    <p class="sub">Tenha em mãos o código de convite que você recebeu.</p>
+    {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.cadastro') }}" data-enviando="Criando conta…">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label for="nome">Nome completo</label>
+      <input id="nome" name="nome" autocomplete="name" maxlength="100" value="{{ nome }}" required autofocus>
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" autocomplete="username" maxlength="254" value="{{ email }}" required>
+      <label for="senha">Senha</label>
+      <div class="campo-senha">
+        <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="forca-texto">
+        <button type="button" class="ver" data-alvo="senha" aria-pressed="false" hidden>Mostrar</button>
+      </div>
+      <progress id="forca" max="12" value="0" aria-hidden="true"></progress>
+      <p class="aviso neutro" id="forca-texto">Use pelo menos 12 caracteres. Uma frase curta funciona bem.</p>
+      <label for="confirmacao">Repita a senha</label>
+      <input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      <p class="aviso neutro" id="confere" aria-live="polite"></p>
+      <p class="aviso" id="caps" hidden>A tecla Caps Lock está ligada.</p>
+      <label for="convite">Código de convite</label>
+      <input id="convite" name="convite" type="password" autocomplete="off" maxlength="200" required>
+      <button type="submit">Criar conta</button>
+    </form>
+  {% endif %}
+  <p class="troca">Já tem conta? <a href="{{ url_for('auth.login') }}">Entrar</a></p>
+{% endblock %}

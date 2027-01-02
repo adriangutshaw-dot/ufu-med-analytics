@@ -1,0 +1,21 @@
+{% extends "base_auth.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+  <h1 id="saudacao">Que bom te ver</h1>
+  <p class="sub">Entre para continuar de onde parou.</p>
+  {% if criado %}<p class="ok" role="status">Conta criada. Agora é só entrar.</p>{% endif %}
+  {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+  <form method="post" action="{{ url_for('auth.login') }}" data-enviando="Entrando…">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required autofocus>
+    <label for="senha">Senha</label>
+    <div class="campo-senha">
+      <input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required>
+      <button type="button" class="ver" data-alvo="senha" aria-pressed="false" hidden>Mostrar</button>
+    </div>
+    <p class="aviso" id="caps" hidden>A tecla Caps Lock está ligada.</p>
+    <button type="submit">Entrar</button>
+  </form>
+  <p class="troca">Primeira vez por aqui? <a href="{{ url_for('auth.cadastro') }}">Criar conta</a></p>
+{% endblock %}
